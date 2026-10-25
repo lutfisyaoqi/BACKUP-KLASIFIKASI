@@ -1,0 +1,44 @@
+services:
+  ml:
+    build: ./ml_service
+    env_file:
+      - ./ml_service/.env
+    restart: unless-stopped
+    environment:
+      ML_MODEL_PATH: /app/artifacts/model.h5
+      ML_LABELS_PATH: /app/artifacts/labels.json
+    volumes:
+      # Model and training artefacts survive a container redeploy.
+      - ml_data:/app/data
+      - ml_models:/app/models
+      - ml_heatmaps:/app/heatmaps
+      - ml_artifacts:/app/artifacts
+
+  backend:
+    build: ./backend
+    env_file:
+      - ./backend/.env
+    environment:
+      NODE_ENV: production
+      ML_SERVICE_URL: http://ml:8000
+    depends_on:
+      - ml
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # Empty means the included Nginx proxy routes /api to backend.
+        VITE_API_URL: ${VITE_API_URL:-}
+    depends_on:
+      - backend
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    restart: unless-stopped
+
+volumes:
+  ml_data:
+  ml_models:
+  ml_heatmaps:
+  ml_artifacts:

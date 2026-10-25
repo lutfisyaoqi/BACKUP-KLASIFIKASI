@@ -24,6 +24,7 @@ const createStubQuery = () => {
   const stub = {
     select: () => stub,
     eq: () => stub,
+    ilike: () => stub,
     maybeSingle: async () => createErrorResponse('Supabase tidak terkonfigurasi'),
     single: async () => createErrorResponse('Supabase tidak terkonfigurasi'),
     insert: async () => createErrorResponse('Supabase tidak terkonfigurasi'),

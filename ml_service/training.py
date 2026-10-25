@@ -366,8 +366,12 @@ class AdvancedBatikTrainer:
         # Generate plots
         self.generate_evaluation_plots(cm, labels, predictions, true_classes)
 
-        print("📊 Evaluation Results:")
-        print(".4f"        print(".4f"        print(".4f"
+        summary = report.get('weighted avg', {})
+        print("Evaluation Results:")
+        print(f"   Accuracy: {report.get('accuracy', 0.0):.4f}")
+        print(f"   Precision: {summary.get('precision', 0.0):.4f}")
+        print(f"   Recall: {summary.get('recall', 0.0):.4f}")
+        print(f"   F1 score: {summary.get('f1-score', 0.0):.4f}")
     def generate_evaluation_plots(self, cm, labels, predictions, true_classes):
         """Generate evaluation plots"""
         plt.style.use('default')

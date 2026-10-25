@@ -1,14 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { ChevronDown, ChevronUp, BookOpen, Palette, Lightbulb, Sparkles } from 'lucide-react';
-import { getSongketDetail } from '../data/songketDetails';
-import BilingualText from './BilingualText';
+import { ChevronDown, ChevronUp, BookOpen, Palette, Lightbulb } from 'lucide-react';
 
 /**
  * SongketCultureDetail Component
  * Menampilkan detail budaya dan sejarah motif Songket dengan UI premium
  * dengan card elegant, gradient emas, dan animasi fade-in
  */
-const SongketCultureDetail = ({ songketName }) => {
+const SongketCultureDetail = ({ songketName, detailOverride = null }) => {
   const [expandedSection, setExpandedSection] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -18,20 +16,14 @@ const SongketCultureDetail = ({ songketName }) => {
     return () => clearTimeout(timer);
   }, [songketName]);
 
-  const detail = getSongketDetail(songketName);
-
-  if (!detail) {
-    return null;
-  }
+  const detail = detailOverride || {};
 
   // Define sections dengan icon dan warna
   const sections = [
     {
       id: 0,
       title: "Sejarah Songket",
-      titleEn: "Songket History",
       content: detail.history || detail.history_id,
-      contentEn: detail.history_en,
       icon: BookOpen,
       gradient: "from-amber-500 to-orange-500",
       bgGradient: "from-amber-50 to-orange-50",
@@ -42,9 +34,7 @@ const SongketCultureDetail = ({ songketName }) => {
     {
       id: 1,
       title: "Corak Identik",
-      titleEn: "Signature Pattern",
-      content: detail.motif || detail.characteristics || detail.characteristics_id,
-      contentEn: detail.motif_en || detail.characteristics_en || detail.characteristics_id,
+      content: detail.characteristic || detail.characteristics || detail.characteristics_id,
       icon: Palette,
       gradient: "from-purple-500 to-pink-500",
       bgGradient: "from-purple-50 to-pink-50",
@@ -55,9 +45,7 @@ const SongketCultureDetail = ({ songketName }) => {
     {
       id: 2,
       title: "Filosofi Motif",
-      titleEn: "Motif Philosophy",
       content: detail.philosophy,
-      contentEn: detail.philosophy_en,
       icon: Lightbulb,
       gradient: "from-cyan-500 to-blue-500",
       bgGradient: "from-cyan-50 to-blue-50",
@@ -68,10 +56,8 @@ const SongketCultureDetail = ({ songketName }) => {
     {
       id: 3,
       title: "Biasanya Dipakai",
-      titleEn: "Common Usage",
       content: detail.usage || detail.usage_id,
-      contentEn: detail.usage_en,
-      icon: Sparkles,
+      icon: Lightbulb,
       gradient: "from-emerald-500 to-teal-500",
       bgGradient: "from-emerald-50 to-teal-50",
       borderColor: "border-emerald-200",
@@ -86,15 +72,13 @@ const SongketCultureDetail = ({ songketName }) => {
       <div className="mb-8">
         <div className="inline-block mb-4">
           <span className="px-4 py-2 rounded-full bg-gradient-to-r from-amber-100 to-orange-100 text-sm font-semibold text-amber-800">
-            ✨ Warisan Budaya Palembang
+            Informasi Motif
           </span>
         </div>
         <h2 className="text-3xl sm:text-4xl font-bold bg-gradient-to-r from-amber-600 to-orange-600 bg-clip-text text-transparent mb-2">
           {songketName}
         </h2>
-        <p className="text-slate-600">
-          Jelajahi sejarah, makna, dan signifikansi budaya motif Songket Palembang
-        </p>
+        <p className="text-slate-600">Informasi berikut berasal dari data motif yang dikelola Admin.</p>
       </div>
 
       {/* Meta Information */}
@@ -153,7 +137,7 @@ const SongketCultureDetail = ({ songketName }) => {
                     </h3>
                     {!isExpanded && (
                       <p className={`text-xs sm:text-sm mt-1 line-clamp-1 ${isExpanded ? 'text-white/80' : 'text-slate-600'}`}>
-                        {section.content.substring(0, 60)}...
+                        {(section.content || '').substring(0, 60)}...
                       </p>
                     )}
                   </div>
@@ -174,13 +158,8 @@ const SongketCultureDetail = ({ songketName }) => {
                 <div className={`px-5 sm:px-6 py-5 sm:py-6 border-t-2 ${section.borderColor} bg-white/60 backdrop-blur-sm animate-slideDown`}>
                   <div className="prose prose-sm max-w-none space-y-4">
                     <p className="text-slate-800 leading-relaxed text-sm sm:text-base text-justify whitespace-pre-line">
-                      {section.content}
+                      {section.content || (section.id === 0 ? 'Belum ada informasi sejarah.' : section.id === 1 ? 'Belum ada informasi ciri utama.' : section.id === 2 ? 'Belum ada informasi filosofi motif.' : 'Belum ada informasi penggunaan.')}
                     </p>
-                    {section.contentEn && (
-                      <p className="text-slate-500 leading-relaxed text-sm sm:text-base text-justify whitespace-pre-line">
-                        {section.contentEn}
-                      </p>
-                    )}
                   </div>
                   
                   {/* Visual Divider */}
@@ -194,24 +173,6 @@ const SongketCultureDetail = ({ songketName }) => {
             </div>
           );
         })}
-      </div>
-
-      {/* Footer Info */}
-      <div className="mt-8 p-5 sm:p-6 rounded-2xl bg-gradient-to-r from-slate-900 to-slate-800 text-white w-full max-w-none">
-        <div className="flex flex-col gap-3 sm:gap-4">
-          <div className="flex gap-3 sm:gap-4">
-            <span className="text-2xl">🎨</span>
-            <div>
-              <p className="font-bold text-base sm:text-lg mb-2">Warisan Budaya Abadi</p>
-              <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-                Songket {songketName} merupakan bagian penting dari kekayaan warisan budaya Palembang yang terus dilestarikan dan dikembangkan oleh masyarakat lokal dan pengrajin tradisional.
-              </p>
-              <p className="mt-3 text-sm sm:text-base text-slate-300/80 leading-relaxed">
-                Songket {songketName} is an important part of Palembang's cultural heritage, continually preserved and developed by local communities and traditional artisans.
-              </p>
-            </div>
-          </div>
-        </div>
       </div>
 
       {/* Add custom animation */}

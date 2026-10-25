@@ -57,6 +57,55 @@ async function ensureTrainPath(label) {
   return labelDir;
 }
 
+function normalizeMotifKey(value) {
+  return String(value || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+function motifCandidates(value) {
+  const normalized = normalizeMotifKey(value);
+  const withoutPrefix = normalized.replace(/^songket\s+/, '');
+  return Array.from(new Set([
+    normalized,
+    withoutPrefix,
+    `songket ${withoutPrefix}`,
+    withoutPrefix.replace(/\s+/g, '-'),
+    `songket-${withoutPrefix.replace(/\s+/g, '-')}`,
+  ].filter(Boolean)));
+}
+
+function slugifyMotif(value) {
+  return normalizeMotifKey(value).replace(/\s+/g, '-');
+}
+
+async function ensureExplorerFallback(datasetRecord) {
+  const displayName = String(datasetRecord?.name || datasetRecord?.label || '').trim();
+  if (!displayName || !datasetRecord?.image_url) return;
+
+  const motifValues = Array.from(new Set([datasetRecord.name, datasetRecord.label].filter(Boolean)));
+  for (const motifValue of motifValues) {
+    for (const candidate of motifCandidates(motifValue)) {
+      const { data, error } = await supabase
+        .from('explorer_songkets')
+        .select('id')
+        .ilike('name', candidate)
+        .maybeSingle();
+      if (!error && data) return;
+    }
+  }
+
+  const fallback = {
+    name: displayName,
+    slug: slugifyMotif(displayName) || `dataset-${Date.now()}`,
+    category: datasetRecord.category || null,
+    thumbnail: datasetRecord.image_url,
+    published: true,
+    is_builtin: false,
+  };
+
+  const { error } = await supabase.from('explorer_songkets').insert([fallback]);
+  if (error && isDev) console.warn('EXPLORER FALLBACK CREATE SKIPPED:', error.message || error);
+}
+
 /**
  * POST /upload
  * Upload dataset
@@ -168,6 +217,12 @@ router.post(
       if (dbError) {
         if (isDev) console.error('DB INSERT ERROR:', dbError);
         throw new Error(`Database Error: ${dbError.message}`);
+      }
+
+      try {
+        await ensureExplorerFallback(dbData?.[0] || supabaseInserts[0]);
+      } catch (fallbackError) {
+        if (isDev) console.warn('EXPLORER FALLBACK SKIPPED:', fallbackError.message || fallbackError);
       }
 
       res.status(201).json({

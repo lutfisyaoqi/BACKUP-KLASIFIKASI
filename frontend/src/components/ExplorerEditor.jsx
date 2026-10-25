@@ -216,23 +216,23 @@ export default function ExplorerEditor({ item = null, onSaved, onCancel }) {
   };
 
   return (
-    <div className="rounded-[1.75rem] border border-songket-border bg-white p-6 shadow-soft">
-      <div className="grid gap-6 xl:grid-cols-[1fr_1.3fr]">
-        <div className="space-y-6">
-          <div>
+    <div className="rounded-[1.75rem] border border-songket-border bg-white p-5 shadow-soft sm:p-7">
+      <div className="grid gap-8 xl:grid-cols-[1fr_1.3fr]">
+        <div className="space-y-8">
+          <div className="border-b border-songket-border pb-5">
             <p className="text-xs uppercase tracking-[0.28em] text-songket-text-secondary font-semibold">Aset Visual</p>
             <h2 className="mt-3 text-xl font-semibold text-songket-text-primary">Thumbnail & Gallery</h2>
-            <p className="mt-2 text-sm text-songket-text-secondary">Unggah aset visual untuk tampilan Songket Explorer.</p>
+            <p className="mt-2 text-sm text-songket-text-secondary">Unggah aset visual untuk tampilan Jelajahi Songket.</p>
           </div>
 
-          <div className="rounded-[1.5rem] border border-songket-border bg-songket-cream p-4">
+          <div className="space-y-5 rounded-[1.5rem] border border-songket-border bg-songket-cream p-5">
             <p className="field-label">Thumbnail</p>
             {form.thumbnail ? (
-              <div className="mb-4 overflow-hidden rounded-3xl border border-songket-border bg-white">
+              <div className="mb-5 overflow-hidden rounded-3xl border border-songket-border bg-white">
                 <img src={form.thumbnail} alt="Thumbnail" className="h-52 w-full object-cover" />
               </div>
             ) : (
-              <div className="mb-4 flex h-52 items-center justify-center rounded-3xl border border-dashed border-songket-border bg-white text-songket-text-secondary">Thumbnail belum dipilih</div>
+              <div className="mb-5 flex h-52 items-center justify-center rounded-3xl border border-dashed border-songket-border bg-white text-songket-text-secondary">Thumbnail belum dipilih</div>
             )}
             <ImageUploader
               multiple={false}
@@ -244,7 +244,7 @@ export default function ExplorerEditor({ item = null, onSaved, onCancel }) {
             {errors.thumbnail && <p className="mt-2 text-xs text-red-600">{errors.thumbnail}</p>}
           </div>
 
-          <div className="rounded-[1.5rem] border border-songket-border bg-songket-cream p-4">
+          <div className="space-y-5 rounded-[1.5rem] border border-songket-border bg-songket-cream p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p className="field-label">Gallery</p>
@@ -255,7 +255,7 @@ export default function ExplorerEditor({ item = null, onSaved, onCancel }) {
               )}
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {gallery.map((item) => (
                 <div key={item.id} className="relative overflow-hidden rounded-3xl border border-songket-border bg-white">
                   <img src={item.image_url} alt={item.image_url} className="h-32 w-full object-cover" />
@@ -285,7 +285,7 @@ export default function ExplorerEditor({ item = null, onSaved, onCancel }) {
               )}
             </div>
 
-            <div className="mt-4">
+            <div className="border-t border-songket-border pt-5">
               <ImageUploader
                 multiple
                 uploadUrl={form.id ? `/explorer/${form.id}/gallery` : undefined}
@@ -303,13 +303,13 @@ export default function ExplorerEditor({ item = null, onSaved, onCancel }) {
           </div>
         </div>
 
-        <div className="space-y-5">
-          <div>
+        <div className="space-y-8">
+          <div className="border-b border-songket-border pb-5">
             <p className="text-xs uppercase tracking-[0.28em] text-songket-text-secondary font-semibold">Data Songket</p>
             <h2 className="mt-3 text-xl font-semibold text-songket-text-primary">Informasi Dasar</h2>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-x-5 gap-y-6 sm:grid-cols-2">
             <div>
               <label className="field-label">Nama Songket *</label>
               <input value={form.name} onChange={handleChange('name')} className="input-field" placeholder="Songket Tabur" />
@@ -330,42 +330,42 @@ export default function ExplorerEditor({ item = null, onSaved, onCancel }) {
               <input value={form.origin} onChange={handleChange('origin')} className="input-field" placeholder="Palembang" />
               {errors.origin && <p className="mt-1 text-xs text-red-600">{errors.origin}</p>}
             </div>
-            <div className="sm:col-span-2">
+            <div className="space-y-2 sm:col-span-2">
               <label className="field-label">Penggunaan *</label>
-              <textarea value={form.usage} onChange={handleChange('usage')} className="textarea" rows={3} placeholder="Digunakan pada acara..." />
+              <textarea value={form.usage} onChange={handleChange('usage')} className="textarea min-h-[120px]" rows={3} placeholder="Digunakan pada acara..." />
               {errors.usage && <p className="mt-1 text-xs text-red-600">{errors.usage}</p>}
             </div>
           </div>
 
-          <div className="grid gap-4">
-            <div>
+          <div className="grid gap-6">
+            <div className="space-y-2">
               <label className="field-label">Sejarah *</label>
-              <textarea value={form.history} onChange={handleChange('history')} className="textarea" rows={4} placeholder="Sejarah songket..." />
+              <textarea value={form.history} onChange={handleChange('history')} className="textarea min-h-[140px]" rows={4} placeholder="Sejarah songket..." />
               {errors.history && <p className="mt-1 text-xs text-red-600">{errors.history}</p>}
             </div>
-            <div>
+            <div className="space-y-2">
               <label className="field-label">Filosofi *</label>
-              <textarea value={form.philosophy} onChange={handleChange('philosophy')} className="textarea" rows={4} placeholder="Filosofi motif..." />
+              <textarea value={form.philosophy} onChange={handleChange('philosophy')} className="textarea min-h-[140px]" rows={4} placeholder="Filosofi motif..." />
               {errors.philosophy && <p className="mt-1 text-xs text-red-600">{errors.philosophy}</p>}
             </div>
-            <div>
+            <div className="space-y-2">
               <label className="field-label">Ciri utama *</label>
-              <textarea value={form.characteristic} onChange={handleChange('characteristic')} className="textarea" rows={4} placeholder="Ciri khas film..." />
+              <textarea value={form.characteristic} onChange={handleChange('characteristic')} className="textarea min-h-[140px]" rows={4} placeholder="Ciri khas film..." />
               {errors.characteristic && <p className="mt-1 text-xs text-red-600">{errors.characteristic}</p>}
             </div>
-            <div>
+            <div className="space-y-2">
               <label className="field-label">Deskripsi Galeri</label>
-              <textarea value={form.gallery_description} onChange={handleChange('gallery_description')} className="textarea" rows={4} placeholder="Deskripsi singkat galeri" />
+              <textarea value={form.gallery_description} onChange={handleChange('gallery_description')} className="textarea min-h-[140px]" rows={4} placeholder="Deskripsi singkat galeri" />
               {errors.gallery_description && <p className="mt-1 text-xs text-red-600">{errors.gallery_description}</p>}
             </div>
           </div>
 
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-5 border-t border-songket-border pt-6 sm:flex-row sm:items-center sm:justify-between">
             <label className="flex items-center gap-3 text-songket-text-secondary">
               <input type="checkbox" checked={form.published} onChange={handleChange('published')} className="h-5 w-5 rounded border-songket-border text-songket-gold" />
               Publish
             </label>
-            <div className="flex flex-wrap gap-3">
+            <div className="flex flex-wrap gap-4">
               <button type="button" onClick={handleSave} disabled={saving} className="btn btn-primary">
                 {saving ? 'Menyimpan...' : 'Simpan Perubahan'}
               </button>

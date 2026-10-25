@@ -1,5 +1,13 @@
 require('dotenv').config({ path: require('path').resolve(__dirname, '../.env') });
 
+if (process.env.NODE_ENV === 'production') {
+  const requiredEnvironment = ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'JWT_SECRET', 'ML_SERVICE_URL', 'CORS_ORIGINS'];
+  const missingEnvironment = requiredEnvironment.filter((name) => !process.env[name]);
+  if (missingEnvironment.length) {
+    throw new Error(`Missing required production environment variable(s): ${missingEnvironment.join(', ')}`);
+  }
+}
+
 const express = require('express');
 const cors = require('cors');
 const bcrypt = require('bcrypt');
@@ -12,6 +20,7 @@ const adminRoutes = require('./routes/admin');
 const datasetRoutes = require('./routes/dataset');
 const explorerRoutes = require('./routes/explorer');
 const supabase = require('./services/supabaseClient');
+const { getMlServiceUrl } = require('./services/mlService');
 
 const { errorHandler } = require('./middleware/errorHandler');
 
@@ -55,7 +64,13 @@ if (process.env.NODE_ENV !== 'production') {
   app.use((req, res, next) => {
     console.log('================================');
     console.log(`${req.method} ${req.url}`);
-    try { console.log('BODY:', req.body); } catch (e) {}
+    try {
+      const safeBody = { ...(req.body || {}) };
+      ['password', 'currentPassword', 'newPassword', 'confirmPassword'].forEach((key) => {
+        if (Object.prototype.hasOwnProperty.call(safeBody, key)) safeBody[key] = '[REDACTED]';
+      });
+      console.log('BODY:', safeBody);
+    } catch (e) {}
     console.log('================================');
 
     next();
@@ -69,6 +84,16 @@ app.get('/', (req, res) => {
   res.status(200).json({
     success: true,
     message: 'Backend API Running'
+  });
+});
+
+app.get('/health', (req, res) => {
+  const missing = ['SUPABASE_URL', 'JWT_SECRET'].filter((name) => !process.env[name]);
+  res.status(missing.length ? 503 : 200).json({
+    status: missing.length ? 'degraded' : 'ok',
+    service: 'Batik Sumsel Backend',
+    ml_service_url: getMlServiceUrl(),
+    missing_configuration: missing,
   });
 });
 
@@ -87,12 +112,7 @@ app.use('/api/explorer', explorerRoutes);
 // ======================================
 // ML SERVICE PROXY ROUTES
 // ======================================
-const normalizeMlServiceUrl = (rawUrl) => {
-  const url = rawUrl?.trim() || 'http://127.0.0.1:8000';
-  return url.replace(/^http:\/\/localhost(?::(\d+))?/, 'http://127.0.0.1$1');
-};
-
-const mlServiceUrl = normalizeMlServiceUrl(process.env.ML_SERVICE_URL);
+const mlServiceUrl = getMlServiceUrl();
 console.log('ML SERVICE URL:', mlServiceUrl);
 
 async function ensureAdminUser() {

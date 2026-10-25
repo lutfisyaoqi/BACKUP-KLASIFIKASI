@@ -1,6 +1,13 @@
 const axios = require('axios');
 
-const mlEndpoint = process.env.ML_SERVICE_URL || 'http://localhost:8000';
+function getMlServiceUrl() {
+  const rawUrl = (process.env.ML_SERVICE_URL || 'http://127.0.0.1:8000').trim();
+  // Older local configs used a /predict suffix. Keep them working while all
+  // deployments use one canonical base URL.
+  return rawUrl.replace(/\/(predict|train|generate-heatmap)\/?$/i, '').replace(/\/+$/, '');
+}
+
+const mlEndpoint = getMlServiceUrl();
 
 async function sendToMlService(imagePath) {
   const formData = new (require('form-data'))();
@@ -38,4 +45,4 @@ async function generateHeatmap(imagePath) {
   }
 }
 
-module.exports = { sendToMlService, generateHeatmap };
+module.exports = { sendToMlService, generateHeatmap, getMlServiceUrl };

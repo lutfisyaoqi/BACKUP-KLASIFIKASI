@@ -36,13 +36,16 @@ router.post('/login', async (req, res) => {
       });
     }
 
-    const JWT_SECRET = process.env.JWT_SECRET || 'batik-secret-key';
+    const JWT_SECRET = process.env.JWT_SECRET;
+    if (!JWT_SECRET) {
+      return res.status(500).json({ success: false, message: 'Konfigurasi autentikasi server belum lengkap.' });
+    }
 
     // =====================================
     // CARI USER DI DATABASE
     // =====================================
-    const defaultAdminEmail = (process.env.ADMIN_EMAIL || 'admin@example.com').toString().trim().toLowerCase();
-    const defaultAdminPassword = process.env.ADMIN_PASSWORD || 'admin123';
+    const defaultAdminEmail = (process.env.ADMIN_EMAIL || '').toString().trim().toLowerCase();
+    const defaultAdminPassword = process.env.ADMIN_PASSWORD || '';
 
     let userData = null;
     let queryError = null;
@@ -72,7 +75,14 @@ router.post('/login', async (req, res) => {
     // fallback ke env admin credentials
     // =====================================
     if (queryError || !userData) {
-      if (email === defaultAdminEmail && password === defaultAdminPassword) {
+      if (defaultAdminEmail && defaultAdminPassword && email === defaultAdminEmail) {
+        if (password !== defaultAdminPassword) {
+          return res.status(401).json({
+            success: false,
+            message: 'Password Anda Salah'
+          });
+        }
+
         const token = jwt.sign(
           {
             id: 'fallback-admin',
@@ -128,10 +138,6 @@ router.post('/login', async (req, res) => {
       passwordMatch = await bcrypt.compare(password, userData.password);
     }
 
-    if (!passwordMatch && email === defaultAdminEmail && password === defaultAdminPassword) {
-      passwordMatch = true;
-    }
-
     if (process.env.NODE_ENV !== 'production') {
       console.log('================================');
       try { console.log('PASSWORD MATCH:', passwordMatch); } catch (e) {}
@@ -144,7 +150,7 @@ router.post('/login', async (req, res) => {
     if (!passwordMatch) {
       return res.status(401).json({
         success: false,
-        message: 'Email atau password salah'
+        message: 'Password Anda Salah'
       });
     }
 
@@ -181,15 +187,11 @@ router.post('/login', async (req, res) => {
 
   } catch (error) {
 
-    console.error('================================');
-    console.error('AUTH LOGIN ERROR');
-    console.error(error);
-    console.error('================================');
+    console.error('AUTH LOGIN ERROR:', error.message || error);
 
     return res.status(500).json({
       success: false,
-      message: 'Internal server error',
-      error: error.message
+      message: 'Terjadi kesalahan pada server.'
     });
   }
 });

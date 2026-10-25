@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { api } from '../services/api';
 
-export default function ImageUpload({ onResult }) {
+export default function ImageUpload({ onResult, onStart }) {
   const [file, setFile] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -89,6 +89,7 @@ export default function ImageUpload({ onResult }) {
 
     setError('');
     setLoading(true);
+    onStart?.();
 
     const formData = new FormData();
     formData.append('image', file);
@@ -107,6 +108,7 @@ export default function ImageUpload({ onResult }) {
       }
 
       const response = await api.post('/predictions', formData);
+      console.log('========== FRONTEND RESPONSE (RAW BACKEND) ==========', response.data?._raw || response.data, '========================================');
       onResult?.(response.data, imageUrl);
     } catch (err) {
       if (err.code === 'ECONNABORTED') {
@@ -119,7 +121,7 @@ export default function ImageUpload({ onResult }) {
     } finally {
       setLoading(false);
     }
-  }, [file, onResult, previewUrl]);
+  }, [file, onResult, onStart, previewUrl]);
 
   useEffect(() => {
     if (!file) {
@@ -141,10 +143,10 @@ export default function ImageUpload({ onResult }) {
   }, [revokePreviousPreview]);
 
   return (
-    <div className="w-full card-shell surface p-4 sm:p-6 lg:p-8 shadow-lg border border-slate-200">
+    <div className="w-full card-shell dark:bg-slate-800 p-4 sm:p-6 lg:p-8 shadow-lg border border-songket-border dark:border-slate-600">
       <div className="mb-5 sm:mb-7">
-        <h2 className="text-xl sm:text-2xl font-semibold text-slate-950 mb-1">Unggah Gambar Songket</h2>
-        <p className="text-sm text-slate-500">Drag & drop atau klik untuk memilih gambar Songket.</p>
+        <h2 className="text-xl sm:text-2xl font-semibold text-songket-text-primary dark:text-songket-text-primary mb-1">Unggah Gambar Songket</h2>
+        <p className="text-sm text-songket-text-secondary dark:text-songket-text-secondary">Drag & drop atau klik untuk memilih gambar Songket.</p>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-5">
@@ -155,8 +157,8 @@ export default function ImageUpload({ onResult }) {
           onDrop={handleDrop}
           className={`rounded-3xl border-2 border-dashed p-6 sm:p-8 min-h-[220px] transition-all duration-200 cursor-pointer text-center ${
             dragActive
-              ? 'border-songket-gold bg-songket-gold/10 scale-102'
-              : 'border-slate-300 bg-slate-50 hover:border-slate-400'
+              ? 'border-songket-gold bg-songket-gold/10 dark:bg-songket-gold/5 scale-102'
+              : 'border-songket-border dark:border-slate-600 bg-songket-cream dark:bg-slate-700 hover:border-songket-hover dark:hover:border-slate-500'
           }`}
         >
           <input
@@ -170,7 +172,7 @@ export default function ImageUpload({ onResult }) {
           <label htmlFor="file-input" className="cursor-pointer block">
             <svg
               className={`w-10 sm:w-12 h-10 sm:h-12 mx-auto mb-3 transition-colors ${
-                dragActive ? 'text-primary' : 'text-slate-400'
+                dragActive ? 'text-songket-gold dark:text-songket-gold' : 'text-songket-border dark:text-slate-500'
               }`}
               fill="none"
               stroke="currentColor"
@@ -183,18 +185,18 @@ export default function ImageUpload({ onResult }) {
                 d="M12 4v16m8-8H4"
               />
             </svg>
-            <p className="text-sm sm:text-base text-slate-700 font-semibold leading-snug">
+            <p className="text-sm sm:text-base text-songket-text-primary dark:text-songket-text-primary font-semibold leading-snug">
               {dragActive ? 'Lepas gambar di sini' : 'Drag gambar atau klik untuk memilih'}
             </p>
-            <p className="text-xs text-slate-500 mt-1">PNG, JPG, JPEG (Maks. 10MB)</p>
+            <p className="text-xs text-songket-text-secondary dark:text-songket-text-secondary mt-1">PNG, JPG, JPEG (Maks. 10MB)</p>
           </label>
         </div>
 
-        <p className="text-xs sm:text-sm text-slate-500 px-2">💡 Catatan: Foto selain Songket Palembang mungkin tidak akan diklasifikasikan dengan akurat.</p>
+        <p className="text-xs sm:text-sm text-songket-text-secondary dark:text-songket-text-secondary px-2">💡 Catatan: Foto selain Songket Palembang mungkin tidak akan diklasifikasikan dengan akurat.</p>
 
         {file && (
           <div className="space-y-3 sm:space-y-4 animate-fadeIn">
-            <div className="rounded-3xl overflow-hidden border border-slate-200 shadow-sm bg-white">
+            <div className="rounded-3xl overflow-hidden border border-songket-border dark:border-slate-600 shadow-soft dark:shadow-soft bg-songket-ivory dark:bg-slate-700">
               <img
                 src={previewUrl}
                 alt="Preview Songket"
@@ -203,7 +205,7 @@ export default function ImageUpload({ onResult }) {
                 loading="lazy"
               />
             </div>
-            <p className="text-sm text-slate-700 text-center break-words px-1">
+            <p className="text-sm text-songket-text-primary dark:text-songket-text-primary text-center break-words px-1">
               📄 {file.name} ({(file.size / 1024).toFixed(2)} KB)
             </p>
           </div>
@@ -212,18 +214,18 @@ export default function ImageUpload({ onResult }) {
         <button
           type="submit"
           disabled={loading || !file}
-          className={`w-full rounded-2xl px-4 sm:px-5 py-3 sm:py-4 text-white font-semibold transition-all duration-200 flex flex-col items-center gap-1 min-h-[54px] touch-manipulation text-sm sm:text-base ${
+          className={`w-full rounded-2xl px-4 sm:px-5 py-3 sm:py-4 font-semibold transition-all duration-200 flex flex-col items-center gap-1 min-h-[54px] touch-manipulation text-sm sm:text-base ${
             loading
-              ? 'bg-slate-400 cursor-not-allowed'
+              ? 'bg-songket-border dark:bg-slate-600 text-songket-text-secondary dark:text-songket-text-secondary cursor-not-allowed'
               : file
               ? 'btn-primary hover:shadow-xl active:scale-[0.98]'
-              : 'bg-slate-300 cursor-not-allowed'
+              : 'bg-songket-border dark:bg-slate-600 text-songket-text-secondary dark:text-songket-text-secondary cursor-not-allowed'
           }`}
         >
           {loading ? (
             <>
               <span className="flex items-center gap-2"><span className="inline-block animate-spin">⚙️</span>Memproses...</span>
-              <span className="text-xs text-slate-100">Processing...</span>
+              <span className="text-xs text-songket-text-secondary dark:text-songket-text-secondary">Processing...</span>
             </>
           ) : (
             <span>{file ? 'Klasifikasikan Gambar' : 'Pilih Gambar Terlebih Dahulu'}</span>
@@ -231,7 +233,7 @@ export default function ImageUpload({ onResult }) {
         </button>
 
         {error && (
-          <p className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-600">{error}</p>
+          <p className="rounded-2xl border border-songket-error dark:border-red-600 bg-songket-error/20 dark:bg-red-600/20 px-4 py-3 text-sm text-songket-error dark:text-red-300">{error}</p>
         )}
       </form>
 

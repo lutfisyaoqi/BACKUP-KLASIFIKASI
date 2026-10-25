@@ -1,11 +1,9 @@
 import React from 'react';
-import { ScrollText, CalendarDays, Users, Sparkles } from 'lucide-react';
-import { getSongketInformation } from '../data/songketInformation';
+import { ScrollText, CalendarDays, Users } from 'lucide-react';
 
-export default function SongketCultureInfo({ songketName }) {
-  const cultureInfo = getSongketInformation(songketName);
-
-  if (!cultureInfo) return null;
+export default function SongketCultureInfo({ songketName, motif = null }) {
+  const cultureInfo = motif || {};
+  const usage = cultureInfo.usage || cultureInfo.usage_id;
 
   return (
     <section className="space-y-6 lg:space-y-8">
@@ -14,7 +12,7 @@ export default function SongketCultureInfo({ songketName }) {
           Tentang Songket {songketName}
         </h2>
         <p className="mt-4 text-songket-text-secondary leading-relaxed max-w-3xl">
-          Temukan konteks budaya di balik motif yang dikenali AI. Informasi ini membantu memahami penggunaan tradisional, nilai sejarah, dan makna simbolik Songket Palembang tersebut.
+          Informasi motif ditampilkan sesuai data yang dikelola Admin.
         </p>
       </div>
 
@@ -28,7 +26,7 @@ export default function SongketCultureInfo({ songketName }) {
             <h3 className="font-heading text-xl sm:text-2xl font-semibold text-songket-text-primary">Sejarah</h3>
           </div>
           <p className="text-songket-text-secondary leading-relaxed text-base sm:text-lg">
-            {cultureInfo.sejarah}
+            {cultureInfo.history || cultureInfo.history_id || 'Belum ada informasi sejarah.'}
           </p>
         </div>
 
@@ -41,7 +39,7 @@ export default function SongketCultureInfo({ songketName }) {
             <h3 className="font-heading text-xl sm:text-2xl font-semibold text-songket-text-primary">Dipakai Ketika</h3>
           </div>
           <div className="space-y-3">
-            {cultureInfo.acara.map((occasion, idx) => (
+            {(usage ? [usage] : ['Belum ada informasi penggunaan.']).map((occasion, idx) => (
               <div key={idx} className="flex items-start gap-3">
                 <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-songket-gold bg-opacity-20 text-songket-text-primary text-sm font-bold flex-shrink-0">
                   {idx + 1}
@@ -61,7 +59,7 @@ export default function SongketCultureInfo({ songketName }) {
             <h3 className="font-heading text-xl sm:text-2xl font-semibold text-songket-text-primary">Biasa Dipakai Oleh</h3>
           </div>
           <div className="space-y-3">
-            {cultureInfo.digunakanOleh.map((wearer, idx) => (
+            {['Belum ada informasi pengguna.'].map((wearer, idx) => (
               <div key={idx} className="flex items-start gap-3">
                 <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-songket-text-primary bg-opacity-10 text-songket-text-primary text-sm font-bold flex-shrink-0">
                   •
@@ -77,11 +75,10 @@ export default function SongketCultureInfo({ songketName }) {
           style={{ backgroundColor: '#FFF9F0', borderLeft: '4px solid #B8860B' }}
         >
           <div className="flex items-center gap-3 mb-4">
-            <Sparkles className="w-6 h-6 text-[#C9A227]" strokeWidth={2} />
             <h3 className="font-heading text-xl sm:text-2xl font-semibold text-songket-text-primary">Filosofi</h3>
           </div>
           <p className="text-songket-text-secondary leading-relaxed text-base sm:text-lg">
-            {cultureInfo.filosofi}
+            {cultureInfo.philosophy || 'Belum ada informasi filosofi motif.'}
           </p>
         </div>
       </div>

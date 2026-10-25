@@ -1,4 +1,4 @@
-import { useMemo, useState, useEffect } from 'react';
+import { useMemo, useState, useEffect, useRef } from 'react';
 import { AlertCircle, CheckCircle2, FileImage, ImagePlus, Layers3, Loader2, Save, UploadCloud, X, ChevronDown, Trash2 } from 'lucide-react';
 import { api } from '../services/api';
 import Toast from './Toast';
@@ -23,6 +23,10 @@ const characterLimits = {
   characteristic: 500,
   gallery_description: 500,
 };
+
+const MAX_BATCH_FILES = 100;
+const UPLOAD_CONCURRENCY = 5;
+const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
 // Styled input component for consistency
 const StyledInput = ({ label, placeholder, value, onChange, onBlur, required, helper, error, disabled }) => (
@@ -145,12 +149,18 @@ const UploadDatasetForm = ({ onUploadSuccess }) => {
   const [dragActive, setDragActive] = useState(false);
   const [touched, setTouched] = useState({});
   const [submitAttempted, setSubmitAttempted] = useState(false);
+  const [failedFiles, setFailedFiles] = useState([]);
+  const [uploadStats, setUploadStats] = useState({ completed: 0, succeeded: 0, failed: 0, total: 0 });
+  const uploadLock = useRef(false);
+  const previewItemsRef = useRef([]);
 
   useEffect(() => {
-    return () => {
-      previewItems.forEach((item) => URL.revokeObjectURL(item.url));
-    };
+    previewItemsRef.current = previewItems;
   }, [previewItems]);
+
+  useEffect(() => () => {
+    previewItemsRef.current.forEach((item) => URL.revokeObjectURL(item.url));
+  }, []);
 
   const selectedCategoryOptions = useMemo(() => defaultCategories, []);
 
@@ -176,15 +186,22 @@ const UploadDatasetForm = ({ onUploadSuccess }) => {
   };
 
   const handleFiles = (selectedFiles) => {
-    const validFiles = Array.from(selectedFiles || []).filter((file) => file.type.startsWith('image/'));
-    if (validFiles.length === 0) {
-      showToast('Pilih file gambar yang valid.', 'error');
+    const selected = Array.from(selectedFiles || []);
+    if (selected.length === 0) return;
+    if (selected.length > MAX_BATCH_FILES) {
+      showToast('Maksimal 100 gambar dapat diupload dalam satu batch.', 'error');
       return;
     }
-    const limitedFiles = validFiles.slice(0, 30);
-    const preview = buildPreview(limitedFiles);
-    setFiles(limitedFiles);
+    const invalidFile = selected.find((file) => !ALLOWED_IMAGE_TYPES.has(file.type));
+    if (invalidFile) {
+      showToast(`File bukan gambar JPG, JPEG, PNG, atau WEBP: ${invalidFile.name}`, 'error');
+      return;
+    }
+    const preview = buildPreview(selected);
+    setFiles(selected);
     setPreviewItems(preview);
+    setFailedFiles([]);
+    setUploadStats({ completed: 0, succeeded: 0, failed: 0, total: selected.length });
   };
 
   const handleDragOver = (event) => {
@@ -221,6 +238,8 @@ const UploadDatasetForm = ({ onUploadSuccess }) => {
     });
     setFiles([]);
     setPreviewItems([]);
+    setFailedFiles([]);
+    setUploadStats({ completed: 0, succeeded: 0, failed: 0, total: 0 });
     setProgress(0);
     setTouched({});
     setSubmitAttempted(false);
@@ -233,12 +252,55 @@ const UploadDatasetForm = ({ onUploadSuccess }) => {
   const validationChecks = useMemo(() => [
     { label: 'Nama sudah diisi', valid: Boolean(form.name.trim()) },
     { label: 'Kategori dipilih', valid: Boolean(form.category?.trim()) },
-    { label: 'Minimal gambar terpenuhi', valid: files.length >= 5 },
+    { label: 'Minimal satu gambar terpenuhi', valid: files.length >= 1 },
     { label: 'Metadata lengkap', valid: ['origin', 'usage', 'history', 'philosophy', 'characteristic'].every((field) => form[field].trim()) }
   ], [form, files]);
 
-  const handleSubmit = async (event) => {
+  const uploadBatch = async (batchFiles) => {
+    const results = [];
+    let nextIndex = 0;
+
+    const worker = async () => {
+      while (nextIndex < batchFiles.length) {
+        const index = nextIndex;
+        nextIndex += 1;
+        const file = batchFiles[index];
+        try {
+          const formData = new FormData();
+          formData.append('images', file);
+          formData.append('name', form.name);
+          formData.append('label', form.name);
+          formData.append('category', form.category);
+          formData.append('origin', form.origin);
+          formData.append('usage', form.usage);
+          formData.append('history', form.history);
+          formData.append('philosophy', form.philosophy);
+          formData.append('characteristic', form.characteristic);
+          formData.append('gallery_description', form.gallery_description);
+
+          await api.post('/datasets/upload', formData);
+          results.push({ file, success: true });
+        } catch (error) {
+          results.push({ file, success: false, error: error.response?.data?.message || error.message || 'Upload gagal' });
+        }
+
+        setUploadStats((previous) => ({
+          ...previous,
+          completed: previous.completed + 1,
+          succeeded: previous.succeeded + (results[results.length - 1].success ? 1 : 0),
+          failed: previous.failed + (results[results.length - 1].success ? 0 : 1),
+        }));
+        setProgress(Math.round(((results.length) / batchFiles.length) * 100));
+      }
+    };
+
+    await Promise.all(Array.from({ length: Math.min(UPLOAD_CONCURRENCY, batchFiles.length) }, worker));
+    return results;
+  };
+
+  const handleSubmit = async (event, filesToUpload = files) => {
     event.preventDefault();
+    if (uploadLock.current) return;
     setSubmitAttempted(true);
 
     const missingField = fieldList.find((field) => field.required && !form[field.name].trim());
@@ -247,39 +309,33 @@ const UploadDatasetForm = ({ onUploadSuccess }) => {
       return;
     }
 
-    if (files.length < 5) {
-      showToast('Unggah minimal 5 gambar untuk galeri.', 'error');
+    if (filesToUpload.length < 1) {
+      showToast('Pilih minimal satu gambar untuk diunggah.', 'error');
       return;
     }
 
+    if (filesToUpload.length > MAX_BATCH_FILES) {
+      showToast('Maksimal 100 gambar dapat diupload dalam satu batch.', 'error');
+      return;
+    }
+
+    uploadLock.current = true;
     setIsUploading(true);
     setProgress(0);
+    setUploadStats({ completed: 0, succeeded: 0, failed: 0, total: filesToUpload.length });
 
     try {
-      const formData = new FormData();
-      files.forEach((file) => formData.append('images', file));
-      formData.append('name', form.name);
-      formData.append('label', form.name);
-      formData.append('category', form.category);
-      formData.append('origin', form.origin);
-      formData.append('usage', form.usage);
-      formData.append('history', form.history);
-      formData.append('philosophy', form.philosophy);
-      formData.append('characteristic', form.characteristic);
-      formData.append('gallery_description', form.gallery_description);
-
-      await api.post('/datasets/upload', formData, {
-        onUploadProgress: (event) => {
-          if (event.total) {
-            setProgress(Math.round((event.loaded / event.total) * 100));
-          }
-        }
-      });
-
-      showToast('Dataset berhasil diunggah.', 'success');
-      resetForm();
+      const results = await uploadBatch(filesToUpload);
+      const failed = results.filter((result) => !result.success).map((result) => result.file);
+      setFailedFiles(failed);
       setProgress(100);
-      onUploadSuccess?.();
+      if (results.some((result) => result.success)) onUploadSuccess?.();
+      if (failed.length === 0) {
+        showToast(`${results.length} gambar berhasil diunggah.`, 'success');
+        resetForm();
+      } else {
+        showToast(`${results.length - failed.length} berhasil, ${failed.length} gagal.`, 'error');
+      }
 
     } catch (error) {
       console.error('Upload Dataset Error:', error);
@@ -287,8 +343,12 @@ const UploadDatasetForm = ({ onUploadSuccess }) => {
       showToast(message, 'error');
     } finally {
       setIsUploading(false);
-      setTimeout(() => setProgress(0), 600);
+      uploadLock.current = false;
     }
+  };
+
+  const handleRetryFailed = () => {
+    if (failedFiles.length > 0) handleSubmit({ preventDefault: () => {} }, failedFiles);
   };
 
   return (
@@ -339,7 +399,7 @@ const UploadDatasetForm = ({ onUploadSuccess }) => {
                     <input
                       id="dataset-upload"
                       type="file"
-                      accept="image/*"
+                      accept="image/jpeg,image/png,image/webp"
                       multiple
                       onChange={(event) => handleFiles(event.target.files)}
                       className="hidden"
@@ -368,10 +428,10 @@ const UploadDatasetForm = ({ onUploadSuccess }) => {
                       JPG, PNG, WebP
                     </span>
                     <span className="inline-flex items-center gap-1 px-3 py-1.5 bg-songket-gold/15 text-songket-gold rounded-lg text-xs font-semibold">
-                      Maks 30 gambar
+                      Maks 100 gambar
                     </span>
                     <span className="inline-flex items-center gap-1 px-3 py-1.5 bg-songket-gold/15 text-songket-gold rounded-lg text-xs font-semibold">
-                      Min 5 gambar
+                      Min 1 gambar
                     </span>
                   </div>
 
@@ -416,11 +476,14 @@ const UploadDatasetForm = ({ onUploadSuccess }) => {
                   {previewItems.length > 0 ? (
                     <div className="space-y-3">
                       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                        {previewItems.slice(0, 9).map((item) => (
+                        {previewItems.map((item) => (
                           <div key={item.id} className="relative group rounded-xl overflow-hidden border-2 border-songket-border bg-songket-cream">
                             <img src={item.url} alt="Preview" className="h-28 w-full object-cover" />
                             <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition flex items-end p-2">
-                              <p className="text-[10px] text-white truncate w-full font-medium">{item.file.name}</p>
+                              <div className="w-full min-w-0">
+                                <p className="text-[10px] text-white truncate font-medium">{item.file.name}</p>
+                                <p className="text-[10px] text-white/80">{formatFileSize(item.file.size)}</p>
+                              </div>
                             </div>
                             <button
                               type="button"
@@ -432,11 +495,6 @@ const UploadDatasetForm = ({ onUploadSuccess }) => {
                           </div>
                         ))}
                       </div>
-                      {previewItems.length > 9 && (
-                        <div className="flex items-center justify-center p-4 rounded-xl border-2 border-dashed border-songket-gold/40 bg-songket-cream text-sm font-bold text-songket-gold">
-                          +{previewItems.length - 9} gambar lainnya
-                        </div>
-                      )}
                     </div>
                   ) : (
                     <div className="flex flex-col items-center justify-center py-8 text-center text-songket-text-secondary">
@@ -461,8 +519,30 @@ const UploadDatasetForm = ({ onUploadSuccess }) => {
                     />
                   </div>
                   <p className="mt-3 text-xs font-medium text-songket-text-secondary">
-                    {files.length} dari 30 gambar · {isUploading ? 'Sedang diunggah...' : 'Selesai'}
+                    {uploadStats.succeeded} / {uploadStats.total || files.length} gambar berhasil diupload · {uploadStats.completed} selesai diproses · {uploadStats.failed} gagal
                   </p>
+                </div>
+              )}
+
+              {failedFiles.length > 0 && !isUploading && (
+                <div className="rounded-2xl border-2 border-red-200 bg-red-50 p-4 shadow-soft sm:p-6">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <h3 className="font-bold text-red-900">{failedFiles.length} gambar gagal diupload</h3>
+                      <p className="mt-1 text-xs text-red-700">File lain tetap diproses. Coba ulang hanya file yang gagal.</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleRetryFailed}
+                      disabled={isUploading}
+                      className="rounded-xl bg-red-700 px-4 py-2 text-xs font-bold text-white transition hover:bg-red-800 disabled:opacity-50"
+                    >
+                      Retry Failed Uploads
+                    </button>
+                  </div>
+                  <ul className="mt-4 max-h-40 space-y-1 overflow-y-auto text-xs text-red-800">
+                    {failedFiles.map((file) => <li key={`${file.name}-${file.size}-${file.lastModified}`}>{file.name}</li>)}
+                  </ul>
                 </div>
               )}
             </div>

@@ -63,7 +63,12 @@ export default function AdminLogin() {
         setError('Login gagal: respons server tidak sesuai');
       }
     } catch (err) {
-      setError(err.response?.data?.message || err.message || 'Login gagal');
+      const serverMessage = err.response?.data?.message;
+      if (err.response?.status === 401) {
+        setError(serverMessage || 'Password Anda Salah');
+      } else {
+        setError(serverMessage || err.message || 'Login gagal');
+      }
     } finally {
       setLoading(false);
     }

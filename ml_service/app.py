@@ -36,10 +36,14 @@ EVALUATION_RESULTS_PATH = BASE_DIR / 'models' / 'evaluation_results.json'
 
 app = FastAPI(title='Batik Sumsel ML Service')
 
+cors_origins = [origin.strip() for origin in os.getenv('ML_CORS_ORIGINS', '').split(',') if origin.strip()]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=['*'],
-    allow_credentials=True,
+    # The ML API is normally private behind the backend. If it is exposed,
+    # configure its allowed origins explicitly rather than accepting every site.
+    allow_origins=cors_origins,
+    allow_credentials=bool(cors_origins),
     allow_methods=['*'],
     allow_headers=['*'],
 )
@@ -180,6 +184,11 @@ async def predict(image: UploadFile = File(...)):
         engine = get_inference_engine()
         result = engine.predict_image(path)
 
+        # If inference returned an error, propagate as HTTP 500
+        if isinstance(result, dict) and result.get('error'):
+            logging.error('Prediction failed: %s', result.get('error'))
+            raise HTTPException(status_code=500, detail=result.get('error'))
+
         return JSONResponse(result)
     except Exception as exc:
         logging.error('Prediction error:', exc)
@@ -204,21 +213,39 @@ async def generate_heatmap(request: Request, image: UploadFile = File(...)):
             raise HTTPException(status_code=500, detail='Model belum dimuat.')
 
         prediction = engine.predict_image(path)
+
+        # Propagate inference errors
+        if isinstance(prediction, dict) and prediction.get('error'):
+            logging.error('Prediction failed during heatmap generation: %s', prediction.get('error'))
+            raise HTTPException(status_code=500, detail=prediction.get('error'))
+
+        if prediction.get('is_songket') is False or prediction.get('status') == 'rejected':
+            return JSONResponse({
+                'is_songket': False,
+                'status': 'rejected',
+                'prediction_label': None,
+                'confidence_score': 0.0,
+                'show_heatmap': False,
+                'heatmap_url': None,
+                'message': prediction.get('message', 'Gambar berada di luar domain Songket.'),
+            })
+
         confidence = float(prediction.get('confidence', 0.0))
-        label = prediction.get('label', 'Unknown')
+        label = prediction.get('label') or prediction.get('label', 'Unknown')
 
         show_heatmap = False
         heatmap_url = None
 
-        if confidence >= 0.70:
-            try:
-                heatmap_path, _ = generate_heatmap_overlay(engine.model, path, target_size=engine.image_size)
-                base_url = str(request.base_url).rstrip('/')
-                heatmap_url = f"{base_url}/heatmaps/{os.path.basename(heatmap_path)}"
-                show_heatmap = True
-            except Exception as exc:
-                logger.warning('Heatmap generation failed: %s', exc)
-                show_heatmap = False
+        # Always attempt to generate a Grad-CAM heatmap for valid predictions.
+        # If generation fails due to technical reasons, return show_heatmap=False.
+        try:
+            heatmap_path, _ = generate_heatmap_overlay(engine.model, path, target_size=engine.image_size)
+            base_url = str(request.base_url).rstrip('/')
+            heatmap_url = f"{base_url}/heatmaps/{os.path.basename(heatmap_path)}"
+            show_heatmap = True
+        except Exception as exc:
+            logger.warning('Heatmap generation failed: %s', exc)
+            show_heatmap = False
 
         response_payload = {
             'prediction_label': label,

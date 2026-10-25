@@ -7,6 +7,8 @@ import SongketExplorer from './pages/SongketExplorer';
 import SongketDetail from './pages/SongketDetail';
 import AdminLogin from './components/AdminLogin';
 import ProtectedRoute from './components/ProtectedRoute';
+import ThemeToggle from './components/ThemeToggle';
+import { useTheme } from './context/ThemeContext';
 
 // Lazy load admin page for code splitting
 const LazyAdmin = lazy(() => import('./pages/Admin'));
@@ -29,13 +31,13 @@ class ErrorBoundary extends React.Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen flex items-center justify-center bg-slate-50 p-4">
+        <div className="min-h-screen flex items-center justify-center bg-songket-ivory dark:bg-slate-900 p-4">
           <div className="text-center max-w-md">
-            <h1 className="text-3xl font-bold text-slate-900 mb-2">Oops! Terjadi Kesalahan</h1>
-            <p className="text-slate-600 mb-4">Aplikasi mengalami masalah yang tidak terduga.</p>
+            <h1 className="text-3xl font-bold text-songket-text-primary dark:text-songket-text-primary mb-2">Oops! Terjadi Kesalahan</h1>
+            <p className="text-songket-text-secondary dark:text-songket-text-secondary mb-4">Aplikasi mengalami masalah yang tidak terduga.</p>
             <button
               onClick={() => window.location.reload()}
-              className="bg-slate-900 text-white px-6 py-3 rounded-lg hover:bg-slate-800 transition-colors min-h-[44px]"
+              className="bg-songket-text-primary dark:bg-songket-gold text-songket-ivory dark:text-songket-text-primary px-6 py-3 rounded-lg hover:opacity-90 transition-opacity min-h-[44px] font-semibold"
             >
               Reload Halaman
             </button>
@@ -49,15 +51,26 @@ class ErrorBoundary extends React.Component {
 }
 
 function App() {
+  const theme = useTheme();
+  
+  if (!theme) return null;
+
   return (
     <ErrorBoundary>
-      <div className="min-h-screen bg-slate-50/95 text-slate-900 w-full overflow-x-hidden">
+      <div className="min-h-screen bg-songket-cream dark:bg-slate-900 text-songket-text-primary dark:text-songket-text-primary w-full overflow-x-hidden transition-colors">
+        {/* Navigation Bar */}
+        <nav className="fixed top-0 right-0 z-40 p-4 sm:p-6">
+          <div className="flex items-center gap-4">
+            <ThemeToggle />
+          </div>
+        </nav>
+        
         <Suspense
           fallback={
-            <div className="min-h-screen flex items-center justify-center bg-slate-50">
-              <div className="text-center rounded-[1.5rem] surface p-8 shadow-soft">
-                <div className="w-12 h-12 border-4 border-slate-200 border-t-primary rounded-full animate-spin mx-auto mb-4"></div>
-                <p className="text-slate-600">Memuat aplikasi...</p>
+            <div className="min-h-screen flex items-center justify-center bg-songket-cream dark:bg-slate-900">
+              <div className="text-center rounded-[1.5rem] bg-songket-ivory dark:bg-slate-800 p-8 shadow-soft">
+                <div className="w-12 h-12 border-4 border-songket-border dark:border-slate-600 border-t-songket-gold rounded-full animate-spin mx-auto mb-4"></div>
+                <p className="text-songket-text-secondary dark:text-songket-text-secondary">Memuat aplikasi...</p>
               </div>
             </div>
           }

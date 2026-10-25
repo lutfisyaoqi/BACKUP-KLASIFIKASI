@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Sparkles, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, CheckCircle2 } from 'lucide-react';
 import SongketCultureInfo from '../components/SongketCultureInfo';
 import { resolveConfidenceScore, formatConfidencePercent, getConfidenceLabel } from '../utils/confidence';
 
@@ -28,9 +28,12 @@ export default function ResultPage() {
     try {
       const parsed = JSON.parse(raw);
       return {
+        is_songket: parsed.is_songket ?? null,
+        status: parsed.status || null,
         prediction_label: parsed.prediction_label,
         confidence_score: parsed.confidence_score,
         model_version: parsed.model_version || 'v2.0',
+        motif: parsed.motif || null,
         image_url: parsed.image_url,
         image: parsed.image_url,
         image_path: parsed.image_url,
@@ -38,6 +41,10 @@ export default function ResultPage() {
         created_at: parsed.created_at || new Date().toISOString(),
         confidence: parsed.confidence_score,
         confidence_score_pct: (parsed.confidence_score * 100),
+        validation_status: parsed.validation_status || null,
+        motif_registered: parsed.motif_registered ?? null,
+        validation_message: parsed.validation_message || null,
+        validation_subtext: parsed.validation_subtext || null,
       };
     } catch (error) {
       console.error('Error decoding result:', error);
@@ -48,14 +55,31 @@ export default function ResultPage() {
   const confidenceScore = resolveConfidenceScore(result);
   const confidenceText = formatConfidencePercent(confidenceScore, 0);
   const confidenceLabel = getConfidenceLabel(confidenceScore);
+  const validationStatus = result?.validation_status || (result?.motif_registered === true ? 'valid' : 'unregistered');
+  const isValidated = result?.is_songket === true && (validationStatus === 'accepted' || validationStatus === 'valid');
+  const validationMessage = result?.validation_message || (validationStatus === 'low_confidence' ? 'Motif tidak dikenali.' : 'Motif Songket tidak terdaftar dalam dataset sistem.');
+  const validationSubtext = result?.validation_subtext || (validationStatus === 'low_confidence' ? 'Gambar yang diunggah belum dapat diidentifikasi sebagai salah satu motif Songket yang terdaftar.' : 'Sistem hanya mengenali motif yang telah terdaftar pada dataset.');
+
+  if (result?.is_songket === false || result?.status === 'rejected' || result?.validation_status === 'rejected') {
+    return (
+      <main className="min-h-screen bg-songket-cream dark:bg-slate-900 px-4 py-12 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-2xl card-shell surface p-6 sm:p-8 shadow-lg">
+          <h1 className="text-2xl font-semibold text-songket-text-primary dark:text-songket-text-primary">Gambar Tidak Sesuai</h1>
+          <p className="mt-4 text-sm leading-7 text-songket-text-secondary dark:text-songket-text-secondary">Gambar yang Anda unggah tidak terdeteksi sebagai Songket Palembang yang sesuai dengan dataset.</p>
+          <p className="mt-1 text-sm leading-7 text-songket-text-secondary dark:text-songket-text-secondary">Silakan unggah gambar Songket Palembang.</p>
+          <button onClick={() => navigate('/')} className="mt-6 rounded-xl bg-songket-gold px-5 py-3 text-sm font-semibold text-songket-text-primary">Unggah Gambar Lain</button>
+        </div>
+      </main>
+    );
+  }
 
   return (
-    <main className="bg-gradient-to-b from-songket-cream via-songket-ivory to-songket-cream min-h-screen w-full overflow-x-hidden py-6 sm:py-8 lg:py-12 px-4 sm:px-6 lg:px-8">
+    <main className="bg-gradient-to-b from-songket-cream via-songket-ivory to-songket-cream dark:from-slate-900 dark:via-slate-800 dark:to-slate-900 min-h-screen w-full overflow-x-hidden py-6 sm:py-8 lg:py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto">
         {/* Back Button */}
         <button
           onClick={() => navigate('/')}
-          className="group inline-flex items-center gap-2 mb-8 rounded-xl border border-songket-border bg-songket-ivory px-5 py-3 text-sm font-semibold text-songket-text-primary hover:bg-songket-gold hover:text-white hover:border-songket-gold shadow-soft hover:shadow-panel transition-all duration-300 animate-slide-in"
+          className="group inline-flex items-center gap-2 mb-8 rounded-xl border border-songket-border dark:border-slate-600 bg-songket-ivory dark:bg-slate-800 px-5 py-3 text-sm font-semibold text-songket-text-primary dark:text-songket-text-primary hover:bg-songket-gold dark:hover:bg-songket-gold hover:text-white hover:border-songket-gold dark:hover:border-songket-gold shadow-soft hover:shadow-panel transition-all duration-300 animate-slide-in"
         >
           <ArrowLeft className="w-4 h-4 group-hover:translate-x-1 transition-transform" strokeWidth={2.5} />
           Kembali ke Beranda
@@ -67,7 +91,6 @@ export default function ResultPage() {
             <div className="rounded-3xl bg-gradient-to-br from-songket-maroon from-30% via-songket-dark-gold to-songket-gold to-90% border-2 border-songket-gold p-8 sm:p-12 lg:p-16 shadow-elegant text-white animate-fade-in">
               <div className="flex items-start justify-between mb-6">
                 <div className="flex items-center gap-3">
-                  <Sparkles className="w-8 h-8 text-songket-hover" strokeWidth={2} />
                   <span className="text-xs uppercase tracking-widest font-heading font-semibold text-songket-hover">Hasil Klasifikasi</span>
                 </div>
                 {confidenceScore >= 0.8 && (
@@ -78,10 +101,10 @@ export default function ResultPage() {
                 )}
               </div>
               <h1 className="font-heading text-5xl sm:text-6xl lg:text-7xl font-bold leading-tight mb-4">
-                {result.prediction_label}
+                {isValidated ? result.prediction_label : validationMessage}
               </h1>
               <p className="text-lg sm:text-xl text-white text-opacity-90 font-medium">
-                Motif Songket Palembang yang Elegan dan Bersejarah
+                Informasi motif dari data Admin
               </p>
             </div>
 
@@ -90,7 +113,7 @@ export default function ResultPage() {
               {/* Image & Top Predictions */}
               <div className="lg:col-span-1 space-y-6">
                 {/* Image Card */}
-                <div className="rounded-2xl overflow-hidden border-4 border-songket-gold shadow-elegant bg-white animate-fade-in" style={{ animationDelay: '0.1s' }}>
+                <div className="rounded-2xl overflow-hidden border-4 border-songket-gold dark:border-slate-600 shadow-elegant bg-white dark:bg-slate-800 animate-fade-in" style={{ animationDelay: '0.1s' }}>
                   <div className="aspect-square w-full">
                     {result.image_url ? (
                       <img 
@@ -104,17 +127,17 @@ export default function ResultPage() {
                         }}
                       />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center bg-songket-pattern">
-                        <p className="text-songket-text-secondary text-center px-4">Gambar tidak tersedia</p>
+                      <div className="w-full h-full flex items-center justify-center bg-songket-pattern dark:bg-slate-700">
+                        <p className="text-songket-text-secondary dark:text-songket-text-secondary text-center px-4">Gambar tidak tersedia</p>
                       </div>
                     )}
                   </div>
                 </div>
 
                 {/* Top Predictions Compact */}
-                {result.top_predictions && result.top_predictions.length > 0 && (
-                  <div className="rounded-2xl bg-songket-ivory border border-songket-border p-6 shadow-soft animate-fade-in" style={{ animationDelay: '0.2s' }}>
-                    <h3 className="font-heading text-lg font-semibold text-songket-text-primary mb-4 flex items-center gap-2">
+                {isValidated && result.top_predictions && result.top_predictions.length > 0 && (
+                  <div className="rounded-2xl bg-songket-ivory dark:bg-slate-800 border border-songket-border dark:border-slate-600 p-6 shadow-soft animate-fade-in" style={{ animationDelay: '0.2s' }}>
+                    <h3 className="font-heading text-lg font-semibold text-songket-text-primary dark:text-songket-text-primary mb-4 flex items-center gap-2">
                       <span className="text-2xl">🏆</span> Top 3 Prediksi
                     </h3>
                     <div className="space-y-3">
@@ -124,8 +147,8 @@ export default function ResultPage() {
                         return (
                           <div key={idx} className="space-y-1.5">
                             <div className="flex items-center justify-between">
-                              <span className="text-sm font-semibold text-songket-text-primary">{idx + 1}. {pred.label || pred.prediction || 'Tidak diketahui'}</span>
-                              <span className="text-sm font-bold text-songket-gold">{pct}%</span>
+                              <span className="text-sm font-semibold text-songket-text-primary dark:text-songket-text-primary">{idx + 1}. {pred.label || pred.prediction || 'Tidak diketahui'}</span>
+                              <span className="text-sm font-bold text-songket-gold dark:text-songket-gold">{pct}%</span>
                             </div>
                             <div className="progress-bar">
                               <div 
@@ -144,7 +167,7 @@ export default function ResultPage() {
               {/* Results & Analysis */}
               <div className="lg:col-span-2 space-y-6">
                 {/* Confidence Card - Enhanced */}
-                <div className="rounded-2xl bg-gradient-to-br from-songket-gold from-20% to-songket-hover to-80% border-2 border-songket-dark-gold p-8 shadow-elegant text-songket-text-primary animate-fade-in" style={{ animationDelay: '0.3s' }}>
+                <div className="rounded-2xl bg-gradient-to-br from-songket-gold from-20% to-songket-hover to-80% dark:from-slate-700 dark:to-slate-600 border-2 border-songket-dark-gold dark:border-slate-500 p-8 shadow-elegant text-songket-text-primary dark:text-songket-text-primary animate-fade-in" style={{ animationDelay: '0.3s' }}>
                   <div className="grid grid-cols-2 gap-6">
                     <div>
                       <p className="text-xs uppercase tracking-widest font-heading font-semibold text-songket-text-primary text-opacity-80 mb-3">Tingkat Kepercayaan</p>
@@ -192,12 +215,12 @@ export default function ResultPage() {
 
                 {/* Model Info Grid */}
                 <div className="grid grid-cols-2 gap-4">
-                  <div className="rounded-2xl bg-songket-ivory border border-songket-border p-6 shadow-soft hover:shadow-panel transition-all duration-300 animate-fade-in" style={{ animationDelay: '0.4s' }}>
-                    <p className="text-xs uppercase tracking-widest font-heading font-semibold text-songket-text-primary text-opacity-70 mb-3">Versi Model</p>
-                    <p className="font-heading text-2xl font-bold text-songket-gold">{result.model_version || 'v2.0'}</p>
+                  <div className="rounded-2xl bg-songket-ivory dark:bg-slate-800 border border-songket-border dark:border-slate-600 p-6 shadow-soft hover:shadow-panel transition-all duration-300 animate-fade-in" style={{ animationDelay: '0.4s' }}>
+                    <p className="text-xs uppercase tracking-widest font-heading font-semibold text-songket-text-primary dark:text-songket-text-primary text-opacity-70 mb-3">Versi Model</p>
+                    <p className="font-heading text-2xl font-bold text-songket-gold dark:text-songket-gold">{result.model_version || 'v2.0'}</p>
                   </div>
-                  <div className="rounded-2xl bg-songket-ivory border border-songket-border p-6 shadow-soft hover:shadow-panel transition-all duration-300 animate-fade-in" style={{ animationDelay: '0.4s' }}>
-                    <p className="text-xs uppercase tracking-widest font-heading font-semibold text-songket-text-primary text-opacity-70 mb-3">Tanggal Analisis</p>
+                  <div className="rounded-2xl bg-songket-ivory dark:bg-slate-800 border border-songket-border dark:border-slate-600 p-6 shadow-soft hover:shadow-panel transition-all duration-300 animate-fade-in" style={{ animationDelay: '0.4s' }}>
+                    <p className="text-xs uppercase tracking-widest font-heading font-semibold text-songket-text-primary dark:text-songket-text-primary text-opacity-70 mb-3">Tanggal Analisis</p>
                     <p className="font-heading text-xl font-bold text-songket-maroon">
                       {new Date(result.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: '2-digit' })}
                     </p>
@@ -207,30 +230,35 @@ export default function ResultPage() {
             </div>
 
             {/* Cultural Information Section */}
-            <SongketCultureInfo songketName={result.prediction_label} />
+            {isValidated ? <SongketCultureInfo songketName={result.prediction_label} motif={result.motif} /> : (
+              <div className="rounded-2xl border border-songket-warning bg-songket-warning/20 p-5 text-songket-text-primary">
+                <p className="font-semibold">{validationMessage}</p>
+                <p className="mt-1 text-sm text-songket-text-secondary">{validationSubtext}</p>
+              </div>
+            )}
 
             {/* Tips Section */}
-            <div className="rounded-2xl bg-gradient-to-br from-songket-ivory from-20% to-songket-cream to-80% border-2 border-songket-border p-8 sm:p-10 shadow-elegant text-white animate-fade-in">
+            <div className="rounded-2xl bg-gradient-to-br from-songket-ivory from-20% to-songket-cream to-80% dark:from-slate-800 dark:to-slate-700 border-2 border-songket-border dark:border-slate-600 p-8 sm:p-10 shadow-elegant animate-fade-in">
               <div className="flex gap-6">
                 <div className="text-4xl flex-shrink-0">💡</div>
                 <div>
-                  <h3 className="font-heading text-2xl font-bold mb-4">Tips Mengambil Foto Songket Terbaik</h3>
+                  <h3 className="font-heading text-2xl font-bold mb-4 text-songket-text-primary dark:text-songket-text-primary">Tips Mengambil Foto Songket Terbaik</h3>
                   <ul className="space-y-3">
                     <li className="flex items-start gap-3">
-                      <span className="text-songket-hover text-xl font-bold flex-shrink-0">✓</span>
-                      <span className="font-medium leading-relaxed">Pastikan motif Songket terlihat jelas dan tidak terpotong dari tepi</span>
+                      <span className="text-songket-hover dark:text-songket-hover text-xl font-bold flex-shrink-0">✓</span>
+                      <span className="font-medium leading-relaxed text-songket-text-primary dark:text-songket-text-primary">Pastikan motif Songket terlihat jelas dan tidak terpotong dari tepi</span>
                     </li>
                     <li className="flex items-start gap-3">
-                      <span className="text-songket-hover text-xl font-bold flex-shrink-0">✓</span>
-                      <span className="font-medium leading-relaxed">Gunakan pencahayaan natural (cahaya matahari) dan minimalkan pantulan atau kilau berlebihan</span>
+                      <span className="text-songket-hover dark:text-songket-hover text-xl font-bold flex-shrink-0">✓</span>
+                      <span className="font-medium leading-relaxed text-songket-text-primary dark:text-songket-text-primary">Gunakan pencahayaan natural (cahaya matahari) dan minimalkan pantulan atau kilau berlebihan</span>
                     </li>
                     <li className="flex items-start gap-3">
-                      <span className="text-songket-hover text-xl font-bold flex-shrink-0">✓</span>
-                      <span className="font-medium leading-relaxed">Hindari latar belakang yang terlalu ramai agar AI dapat fokus pada pola Songket</span>
+                      <span className="text-songket-hover dark:text-songket-hover text-xl font-bold flex-shrink-0">✓</span>
+                      <span className="font-medium leading-relaxed text-songket-text-primary dark:text-songket-text-primary">Hindari latar belakang yang terlalu ramai agar AI dapat fokus pada pola Songket</span>
                     </li>
                     <li className="flex items-start gap-3">
-                      <span className="text-songket-hover text-xl font-bold flex-shrink-0">✓</span>
-                      <span className="font-medium leading-relaxed">Ambil foto dari jarak dekat (close-up) untuk detail motif lebih terlihat</span>
+                      <span className="text-songket-hover dark:text-songket-hover text-xl font-bold flex-shrink-0">✓</span>
+                      <span className="font-medium leading-relaxed text-songket-text-primary dark:text-songket-text-primary">Ambil foto dari jarak dekat (close-up) untuk detail motif lebih terlihat</span>
                     </li>
                   </ul>
                 </div>
@@ -238,10 +266,10 @@ export default function ResultPage() {
             </div>
           </div>
         ) : (
-          <div className="rounded-3xl bg-songket-ivory border-2 border-songket-border p-12 sm:p-16 shadow-elegant text-center animate-fade-in">
+          <div className="rounded-3xl bg-songket-ivory dark:bg-slate-800 border-2 border-songket-border dark:border-slate-600 p-12 sm:p-16 shadow-elegant text-center animate-fade-in">
             <div className="text-6xl mb-6">⚠️</div>
-            <h2 className="font-heading text-3xl font-bold text-songket-text-primary mb-3">Hasil Tidak Ditemukan</h2>
-            <p className="text-songket-text-secondary mb-8 max-w-md mx-auto text-lg">
+            <h2 className="font-heading text-3xl font-bold text-songket-text-primary dark:text-songket-text-primary mb-3">Hasil Tidak Ditemukan</h2>
+            <p className="text-songket-text-secondary dark:text-songket-text-secondary mb-8 max-w-md mx-auto text-lg">
               Periksa kembali link yang kamu bagikan atau kembali ke halaman utama untuk melakukan klasifikasi baru.
             </p>
             <button

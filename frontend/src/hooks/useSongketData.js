@@ -1,7 +1,5 @@
 import { useEffect, useMemo, useState, useCallback } from 'react';
 import { explorerApi } from '../services/explorerApi';
-import { songketDataList } from '../data/songketData';
-import { getSongketGallery, getSongketHeroImage } from '../data/songketImages';
 import { useDataRefresh } from '../context/DataRefreshContext';
 
 const normalizeKey = (value) => {
@@ -16,6 +14,7 @@ const isVisibleExplorerRecord = (record) => {
   const name = normalizeExplorerText(record.name).toLowerCase();
   const category = normalizeExplorerText(record.category).toLowerCase();
   const thumbnail = normalizeExplorerText(record.thumbnail);
+  const hasDatasetGallery = Array.isArray(record.dataset_gallery) && record.dataset_gallery.length > 0;
   const description = normalizeExplorerText(record.gallery_description || record.description || record.summary || record.history || record.philosophy || record.usage).toLowerCase();
 
   const containsRejectedToken = ['e2e', 'test', 'dummy', 'sample', 'placeholder'].some((token) => name.includes(token));
@@ -24,22 +23,8 @@ const isVisibleExplorerRecord = (record) => {
   const hasPlaceholderDescription = description === '' || description === 'deskripsi singkat belum tersedia.' || description === 'deskripsi belum tersedia';
 
   if (!record.published) return false;
-  if (containsRejectedToken || hasEmptyThumbnail || hasInvalidCategory || hasPlaceholderDescription) return false;
+  if (containsRejectedToken || hasEmptyThumbnail || hasInvalidCategory || (hasPlaceholderDescription && !hasDatasetGallery)) return false;
   return true;
-};
-
-const findStaticMatch = (record) => {
-  const candidates = [record?.slug, record?.name, record?.label, record?.title, record?.sample?.slug, record?.sample?.name]
-    .filter(Boolean)
-    .map((value) => value.toString().trim());
-
-  for (const candidate of candidates) {
-    const normalized = normalizeKey(candidate);
-    const match = songketDataList.find((item) => normalizeKey(item.slug) === normalized || normalizeKey(item.name) === normalized);
-    if (match) return match;
-  }
-
-  return null;
 };
 
 export default function useSongketData() {
@@ -68,10 +53,9 @@ export default function useSongketData() {
 
   const grouped = useMemo(() => {
     return records.map((record) => {
-      const match = findStaticMatch(record);
-      const label = match?.name || record?.name || record?.label || 'Songket';
-      const slug = match?.slug || record?.slug || normalizeKey(label);
-      const summary = match?.summary || record?.summary || (typeof record?.history === 'string' ? `${record.history.split('. ')[0]}.` : record?.gallery_description || '');
+      const label = record?.name || record?.label || 'Songket';
+      const slug = record?.slug || normalizeKey(label);
+      const summary = record?.summary || (typeof record?.history === 'string' ? `${record.history.split('. ')[0]}.` : record?.gallery_description || '');
 
       return {
         ...record,
@@ -79,23 +63,22 @@ export default function useSongketData() {
         label,
         name: label,
         slug,
-        category: match?.category || record?.category || 'Uncategorized',
-        origin: match?.origin || record?.origin || null,
+        category: record?.category || 'Uncategorized',
+        origin: record?.origin || null,
         summary,
-        history: match?.history_id || record?.history || record?.history_id || null,
-        history_id: match?.history_id || record?.history_id || record?.history || null,
-        philosophy: match?.philosophy || record?.philosophy || null,
-        characteristic: match?.characteristics_id || record?.characteristics_id || record?.characteristics || null,
-        characteristics_id: match?.characteristics_id || record?.characteristics_id || record?.characteristics || null,
-        usage: match?.usage_id || record?.usage || record?.usage_id || null,
-        usage_id: match?.usage_id || record?.usage_id || record?.usage || null,
-        usage_en: match?.usage_en || record?.usage_en || null,
-        gallery: match?.gallery || record?.gallery || getSongketGallery(slug),
-        image_url: match?.image || record?.image || record?.thumbnail || record?.image_url || getSongketHeroImage(slug),
-        image: match?.image || record?.image || record?.thumbnail || record?.image_url || getSongketHeroImage(slug),
-        keywords: match?.keywords?.length ? match.keywords : [record?.category, record?.origin, label].filter(Boolean),
-        popularityBadge: match?.popularityBadge || record?.popularityBadge || 'Terkenal',
-        sample: { ...record, ...(match || {}) },
+        history: record?.history || record?.history_id || null,
+        history_id: record?.history_id || record?.history || null,
+        philosophy: record?.philosophy || null,
+        characteristic: record?.characteristic || record?.characteristics_id || record?.characteristics || null,
+        characteristics_id: record?.characteristics_id || record?.characteristic || record?.characteristics || null,
+        usage: record?.usage || record?.usage_id || null,
+        usage_id: record?.usage_id || record?.usage || null,
+        gallery: (record?.dataset_gallery || []).slice(0, 20),
+        image_url: record?.image_url || record?.thumbnail || null,
+        image: record?.image_url || record?.thumbnail || null,
+        keywords: record?.keywords?.length ? record.keywords : [record?.category, record?.origin, label].filter(Boolean),
+        popularityBadge: record?.popularityBadge || 'Terkenal',
+        sample: { ...record },
       };
     });
   }, [records]);

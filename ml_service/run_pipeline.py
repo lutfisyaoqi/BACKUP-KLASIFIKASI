@@ -98,7 +98,8 @@ def main():
             success_count += 1
 
     print(f"\n{'='*50}")
-    print("🎉 Pipeline Summary"    print(f"   Steps completed: {success_count}/{total_steps}")
+    print("Pipeline Summary")
+    print(f"   Steps completed: {success_count}/{total_steps}")
     print(f"   Success rate: {(success_count/total_steps)*100:.1f}%")
 
     if success_count == total_steps:

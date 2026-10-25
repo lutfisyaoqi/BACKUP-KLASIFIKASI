@@ -5,6 +5,7 @@ import { BrowserRouter } from 'react-router-dom';
 import App from './App';
 import './index.css';
 import { DataRefreshProvider } from './context/DataRefreshContext';
+import { ThemeProvider } from './context/ThemeContext';
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
@@ -14,9 +15,11 @@ ReactDOM.createRoot(document.getElementById('root')).render(
         v7_relativeSplatPath: true,
       }}
     >
-      <DataRefreshProvider>
-        <App />
-      </DataRefreshProvider>
+      <ThemeProvider>
+        <DataRefreshProvider>
+          <App />
+        </DataRefreshProvider>
+      </ThemeProvider>
     </BrowserRouter>
   </React.StrictMode>
 );

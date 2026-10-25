@@ -3,8 +3,8 @@
   "progress": 100,
   "log": "Training selesai.",
   "details": {
-    "accuracy": 0.8918918967247009,
-    "loss": 0.5010827779769897,
+    "accuracy": 0.9583333134651184,
+    "loss": 0.13035890460014343,
     "epochs_trained": 10,
     "classes": [
       "Songket Lepus",
@@ -14,6 +14,15 @@
       "Songket Seler",
       "Songket Tabur"
     ],
-    "timestamp": "1782995469.4871912"
+    "timestamp": "2026-09-16T04:00:52.502748",
+    "model_version": "v20260916040052",
+    "average_confidence": 0.9277077913284302,
+    "precision": 0.9642857142857143,
+    "recall": 0.9583333333333334,
+    "f1_score": 0.9584980008600034,
+    "dataset_count": 600,
+    "training_duration_seconds": 235,
+    "started_at": "2026-09-16T03:56:51.540849",
+    "completed_at": "2026-09-16T04:00:46.668824"
   }
 }

@@ -7,7 +7,7 @@ import albumentations as A
 from pathlib import Path
 from tensorflow.keras import layers, models, callbacks
 from tensorflow.keras.optimizers import Adam
-from tensorflow.keras.applications import EfficientNetB0
+from tensorflow.keras.applications import EfficientNetB3
 from tensorflow.keras.applications.efficientnet import preprocess_input
 from tensorflow.keras.preprocessing.image import ImageDataGenerator
 import logging
@@ -16,10 +16,12 @@ from sklearn.metrics import classification_report, confusion_matrix
 logger = logging.getLogger(__name__)
 
 BASE_DIR = Path(__file__).resolve().parent
-IMAGE_SIZE = (180, 180)
+IMAGE_SIZE = (224, 224)
 BATCH_SIZE = 16
-LABELS_FILE = BASE_DIR / 'labels.json'
-MODEL_PATH = BASE_DIR / 'model.h5'
+# Keep trained artefacts outside the source tree in hosted environments.  The
+# defaults retain compatibility with local development.
+LABELS_FILE = Path(os.getenv('ML_LABELS_PATH', BASE_DIR / 'labels.json'))
+MODEL_PATH = Path(os.getenv('ML_MODEL_PATH', BASE_DIR / 'model.h5'))
 METRICS_PATH = BASE_DIR / 'metrics.json'
 TRAINING_HISTORY_PATH = BASE_DIR / 'training_history.json'
 TRAINING_STATUS_PATH = BASE_DIR / 'training_status.json'
@@ -122,7 +124,7 @@ class TrainingProgressCallback(callbacks.Callback):
 
 
 def create_model(num_classes):
-    base_model = EfficientNetB0(
+    base_model = EfficientNetB3(
         weights='imagenet',
         include_top=False,
         input_shape=(IMAGE_SIZE[0], IMAGE_SIZE[1], 3),

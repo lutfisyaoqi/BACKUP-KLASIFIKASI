@@ -7,6 +7,7 @@ import numpy as np
 import tensorflow as tf
 from tensorflow.keras.applications.efficientnet import preprocess_input
 from tensorflow.keras.preprocessing import image
+from model import IMAGE_SIZE
 
 BASE_DIR = Path(__file__).resolve().parent
 HEATMAP_DIR = BASE_DIR / 'heatmaps'
@@ -14,11 +15,23 @@ HEATMAP_DIR.mkdir(parents=True, exist_ok=True)
 
 
 def find_last_conv_layer(model):
-    for layer in reversed(model.layers):
-        shape = getattr(layer, 'output_shape', None)
-        if isinstance(shape, tuple) and len(shape) == 4 and 'conv' in layer.name.lower():
-            return layer
+    # Recursively search nested layers/models for a conv layer
+    def _search(layers):
+        for layer in reversed(layers):
+            cls_name = layer.__class__.__name__.lower()
+            if 'conv' in cls_name or 'conv' in getattr(layer, 'name', '').lower():
+                return layer
+            if hasattr(layer, 'layers') and layer.layers:
+                found = _search(layer.layers)
+                if found:
+                    return found
+        return None
 
+    found = _search(model.layers)
+    if found:
+        return found
+
+    # fallback: any layer with 4D output
     for layer in reversed(model.layers):
         shape = getattr(layer, 'output_shape', None)
         if isinstance(shape, tuple) and len(shape) == 4:
@@ -27,7 +40,7 @@ def find_last_conv_layer(model):
     raise ValueError('Tidak menemukan layer konvolusi terakhir pada model.')
 
 
-def preprocess_image_for_model(image_path, target_size=(180, 180)):
+def preprocess_image_for_model(image_path, target_size=IMAGE_SIZE):
     img = image.load_img(image_path, target_size=target_size)
     img_array = image.img_to_array(img)
     if img_array.shape[-1] == 4:
@@ -38,9 +51,37 @@ def preprocess_image_for_model(image_path, target_size=(180, 180)):
 
 
 def build_gradcam_heatmap(img_tensor, model, last_conv_layer):
-    grad_model = tf.keras.models.Model(
-        [model.inputs], [last_conv_layer.output, model.output]
-    )
+    # Build grad model that exposes the last_conv_layer output and the final predictions.
+    def build_grad_model_for_layer(full_model, target_layer):
+        # if target_layer is nested inside a submodel (e.g., EfficientNet), wire base input -> internal output -> head
+        parent = None
+        for layer in full_model.layers:
+            if hasattr(layer, 'layers') and layer.layers:
+                for sub in layer.layers:
+                    if sub is target_layer:
+                        parent = layer
+                        break
+            if parent:
+                break
+
+        if parent is not None:
+            base = parent
+            internal = base.get_layer(target_layer.name).output
+            # rebuild head by applying layers after base to base.output
+            x = base.output
+            seen = False
+            for layer in full_model.layers:
+                if layer is base:
+                    seen = True
+                    continue
+                if not seen:
+                    continue
+                x = layer(x)
+            return tf.keras.models.Model(inputs=base.input, outputs=[internal, x])
+        else:
+            return tf.keras.models.Model(full_model.inputs, [target_layer.output, full_model.output])
+
+    grad_model = build_grad_model_for_layer(model, last_conv_layer)
 
     with tf.GradientTape() as tape:
         conv_outputs, predictions = grad_model(img_tensor)
@@ -72,7 +113,7 @@ def overlay_heatmap_on_image(original_path, heatmap, output_path, alpha=0.4):
     return output_path
 
 
-def generate_heatmap_overlay(model, image_path, target_size=(180, 180), alpha=0.4):
+def generate_heatmap_overlay(model, image_path, target_size=IMAGE_SIZE, alpha=0.4):
     img_tensor = preprocess_image_for_model(image_path, target_size=target_size)
     predictions = model.predict(img_tensor, verbose=0)
     class_index = int(np.argmax(predictions[0]))

@@ -1,62 +1,135 @@
-# Klasifikasi-Songket-Palembang
+# Klasifikasi Songket Palembang
 
-Satu dokumentasi utama untuk seluruh proyek.
+> Aplikasi klasifikasi motif songket Sumatera Selatan berbasis citra untuk keperluan skripsi.
 
-## Ringkasan Proyek
+## 1. Ringkasan Proyek
 
-Proyek ini adalah aplikasi klasifikasi songket Sumatera Selatan dengan arsitektur full-stack:
-- `frontend/` : aplikasi React + Vite + Tailwind untuk UI pengguna.
-- `backend/` : API Express.js untuk otentikasi, upload gambar, dan komunikasi dengan ML service.
-- `ml_service/` : layanan FastAPI untuk training model TensorFlow, inferensi gambar, evaluasi, dan heatmap.
+Proyek ini adalah prototipe aplikasi full-stack yang mengklasifikasikan foto kain songket Sumatera Selatan menjadi kelas motif utama. Sistem ini terdiri dari tiga komponen utama:
 
-## Struktur Utama
+- **Frontend**: antarmuka pengguna berbasis React, Vite, dan Tailwind CSS.
+- **Backend**: API Express.js untuk otentikasi, manajemen dataset, dan komunikasi ke layanan ML.
+- **ML Service**: layanan FastAPI untuk training, inferensi, evaluasi, dan heatmap klasifikasi menggunakan TensorFlow.
 
-- `/frontend` : sumber frontend React.
-- `/backend` : sumber API backend Node.js.
-- `/ml_service` : layanan machine learning Python.
-- `/ml_service/data/train` : dataset training terstruktur menurut label songket.
-- `/ml_service/models` : model dan hasil evaluasi tersimpan.
-- `/ml_service/heatmaps` : hasil heatmap explainability.
+Proyek ini ditujukan untuk mendukung penelitian skripsi mengenai penerapan metode prototype dalam pengembangan sistem klasifikasi citra songket.
 
-## Fitur Utama
+## 2. Tujuan Penelitian
 
-- Klasifikasi gambar songket Sumatera Selatan dengan model TensorFlow.
-- Endpoint prediksi dan heatmap untuk visualisasi hasil.
-- Endpoint analitik dan histori training.
-- Integrasi backend dengan Supabase untuk data dan otentikasi admin.
-- UI admin/dashboard untuk manajemen dataset, training, dan prediksi.
+Tujuan penelitian ini adalah:
 
-## Sejarah Singkat dan Ciri Khas Songket Sumatera Selatan
+- Membangun prototipe sistem klasifikasi songket berbasis citra.
+- Menghubungkan proses upload gambar hingga prediksi dan visualisasi hasil.
+- Mengevaluasi performa model menggunakan metrik klasifikasi standar.
+- Mengimplementasikan metode prototype dalam pengembangan aplikasi.
 
-Songket Sumatera Selatan dikenal sebagai kain tenun tradisional yang kaya makna dan simbol. Enam label utama yang digunakan dalam proyek ini adalah:
+## 3. Arsitektur Sistem
 
-1. **Limar**
-   - Bahasa Indonesia: Songket Limar sering menampilkan motif geometris berulang dengan latar warna terang, digunakan dalam acara resmi dan adat.
-   - English: Limar songket typically features repeated geometric patterns on a bright base, used in formal and ceremonial occasions.
+Arsitektur sistem terdiri dari tiga lapisan:
 
-2. **Rakam**
-   - Bahasa Indonesia: Songket Rakam menonjolkan motif tumbuhan dan dedaunan, mencerminkan hubungan kuat dengan alam dan upacara tradisional.
-   - English: Rakam songket highlights plant and leaf motifs, reflecting a strong connection to nature and traditional ceremonies.
+1. **Frontend**: mengirim gambar dan menampilkan hasil klasifikasi serta informasi kain.
+2. **Backend**: menerima request dari frontend, memvalidasi input, lalu meneruskan ke ML service.
+3. **ML Service**: memproses citra, menghasilkan prediksi kelas, confidence, dan heatmap.
 
-3. **Polos**
-   - Bahasa Indonesia: Songket Polos sederhana dan elegan, biasanya digunakan untuk kegiatan sehari-hari atau acara yang tidak terlalu resmi.
-   - English: Polos songket is simple and elegant, usually worn for daily activities or less formal events.
+Diagram alur utama:
 
-4. **Lepus**
-   - Bahasa Indonesia: Songket Lepus memiliki motif kembang dan lengkungan yang anggun, melambangkan kemakmuran dan keindahan.
-   - English: Lepus songket features graceful floral and arching motifs, symbolizing prosperity and beauty.
+- Pengguna mengunggah gambar -> Frontend -> Backend -> ML Service -> Backend -> Frontend
 
-5. **Tabur**
-   - Bahasa Indonesia: Songket Tabur ditandai oleh taburan motif kecil di seluruh kain, menciptakan efek visual yang halus dan mewah.
-   - English: Tabur songket is characterized by scattered small motifs across the fabric, creating a subtle and luxurious visual effect.
+## 4. Fitur Utama
 
-6. **Seler**
-   - Bahasa Indonesia: Songket Seler sering menggunakan garis warna dan pola berulang yang dinamis, khas untuk tampilan yang lebih modern.
-   - English: Seler songket often uses colored stripes and repeating patterns in a dynamic style, typical for a more modern appearance.
+- Klasifikasi gambar songket menjadi kelas:
+  - `Lepus`
+  - `Limar`
+  - `Polos`
+  - `Rakam`
+  - `Seler`
+  - `Tabur`
+- Halaman admin untuk login, manajemen dataset, dan training model.
+- Endpoint evaluasi dan histori training.
+- Heatmap explainability untuk menampilkan area penting pada gambar.
+- Integrasi Supabase untuk penyimpanan data dan autentikasi admin.
 
-## Setup Lingkungan
+## 5. Struktur Folder
 
-### 1. Backend
+- `frontend/` : aplikasi React + Vite + Tailwind.
+- `backend/` : server Express.js dan route API.
+- `ml_service/` : layanan FastAPI dan model TensorFlow.
+- `sql/` : skrip database dan migrasi.
+- `uploads/` : file upload explorer.
+- `backend/.env.example`, `ml_service/.env.example` : contoh konfigurasi.
+
+## 6. Metode Pengembangan: Prototype
+
+Metode yang digunakan dalam penelitian ini adalah metode prototype. Tahapan yang dilalui:
+
+1. **Komunikasi dan identifikasi kebutuhan**: memahami kebutuhan pengguna dan admin.
+2. **Perencanaan cepat**: memilih arsitektur dan teknologi yang diperlukan.
+3. **Desain cepat**: membuat alur kerja sistem dan wireframe halaman.
+4. **Pembuatan prototype**: mengembangkan frontend, backend, dan ML service.
+5. **Evaluasi prototype**: menguji fungsi dasar dan peluang perbaikan.
+6. **Perbaikan**: menyesuaikan fitur, dataset, dan model berdasarkan hasil uji.
+
+## 7. Dataset Penelitian
+
+Dataset training disimpan di `ml_service/data/train/<kelas>/`.
+
+Setiap kelas harus berisi gambar songket yang representatif dan difokuskan pada motif kain.
+Gambar non-relevan atau latar yang berlebihan dapat mempengaruhi akurasi model.
+
+### Kelas yang digunakan
+
+- Songket Lepus
+- Songket Limar
+- Songket Polos
+- Songket Rakam
+- Songket Seler
+- Songket Tabur
+
+## 8. Rancangan Model Machine Learning
+
+Model dibangun dengan pendekatan transfer learning menggunakan arsitektur **EfficientNetB0**.
+
+### Proses utama
+
+- Preprocessing gambar ke ukuran `180x180` piksel.
+- Augmentasi data untuk meningkatkan variasi pelatihan.
+- Training menggunakan optimizer `Adam` dan loss `sparse_categorical_crossentropy`.
+- Evaluasi performa model pada data validasi.
+- Penyimpanan model terlatih di `ml_service/model.h5`.
+
+### Parameter pelatihan
+
+- Ukuran gambar: `180 x 180`
+- Batch size: `16`
+- Epoch maksimum: `10`
+- Validation split: `20%`
+- Optimizer: `Adam`
+- Base model: `EfficientNetB0`
+
+## 9. Pengujian dan Evaluasi
+
+Pengujian dilakukan dalam dua area:
+
+### 9.1 Pengujian fungsional
+
+- Upload gambar dan validasi file gambar.
+- Prediksi hasil klasifikasi dan confidence.
+- Login admin dan akses dashboard.
+- Manajemen dataset dan training model.
+- Pengambilan data evaluasi model.
+
+### 9.2 Pengujian model
+
+Metrik yang dipantau:
+
+- Accuracy
+- Precision
+- Recall
+- F1-score
+- Confusion matrix
+- Loss dan validation loss
+
+## 10. Instalasi dan Konfigurasi
+
+### 10.1 Backend
 
 ```powershell
 cd backend
@@ -64,27 +137,28 @@ npm install
 copy .env.example .env
 ```
 
-**Catatan:**
-- Frontend akan berjalan di `http://localhost:5173`
-- Setiap perubahan file React/CSS akan langsung ter-reload di browser (HMR)
-- Proxy API otomatis ke backend di `http://127.0.0.1:5000`
-- Pastikan ketiga service (ML, Backend, Frontend) semua berjalan untuk aplikasi berfungsi penuh
+Isi `backend/.env`:
 
-Edit `backend/.env` dengan konfigurasi berikut:
-- `ML_SERVICE_URL=http://127.0.0.1:8000`
-- `SUPABASE_URL`
-- `SUPABASE_SERVICE_ROLE_KEY`
-- `ADMIN_EMAIL`
-- `ADMIN_PASSWORD`
+```text
+ML_SERVICE_URL=http://127.0.0.1:8000
+SUPABASE_URL=<SUPABASE_URL>
+SUPABASE_SERVICE_ROLE_KEY=<SUPABASE_SERVICE_ROLE_KEY>
+ADMIN_EMAIL=<ADMIN_EMAIL>
+ADMIN_PASSWORD=<ADMIN_PASSWORD>
+JWT_SECRET=<JWT_SECRET>
+CORS_ORIGINS=http://localhost:5173
+```
 
-### 2. Frontend
+### 10.2 Frontend
 
 ```powershell
 cd frontend
 npm install
 ```
 
-### 3. ML Service
+Jika menggunakan deployment terpisah, set `VITE_API_URL` pada environment build.
+
+### 10.3 ML Service
 
 ```powershell
 cd ml_service
@@ -94,7 +168,7 @@ python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 ```
 
-## Menjalankan Aplikasi
+## 11. Menjalankan Aplikasi
 
 1. Jalankan ML service:
 
@@ -118,78 +192,77 @@ cd frontend
 npm run dev
 ```
 
-## Endpoint Penting
+## 12. Endpoint API Penting
 
 ### ML Service
-- `GET /analytics` : statistik prediksi dan ringkasan.
-- `GET /training-history` : histori training.
-- `GET /evaluation` : hasil evaluasi model.
-- `GET /model-metrics` : metrik performa.
-- `GET /evaluate` : evaluasi dataset pada model.
-- `POST /predict` : prediksi gambar songket.
-- `POST /generate-heatmap` : hasil heatmap explainability.
+
+- `GET /analytics` - ringkasan statistik prediksi.
+- `GET /training-history` - histori training.
+- `GET /evaluation` - hasil evaluasi model.
+- `GET /model-metrics` - metrik performa.
+- `POST /predict` - prediksi gambar.
+- `POST /generate-heatmap` - buat heatmap explainability.
 
 ### Backend
-- `POST /api/predictions` : upload gambar untuk klasifikasi lewat backend.
-- `POST /api/admin/train` : aktifkan training model lewat backend.
-- `GET /api/ml/analytics` : data analitik dari ML service.
-- `GET /api/ml/training-history` : histori training lewat backend.
-- `GET /api/ml/evaluation` : hasil evaluasi lewat backend.
 
-## Aturan Dataset
+- `POST /api/predictions` - upload gambar dan klasifikasi melalui backend.
+- `POST /api/admin/train` - jalankan training model.
+- `GET /api/ml/analytics` - ambil data analitik.
+- `GET /api/ml/training-history` - ambil histori training.
+- `GET /api/ml/evaluation` - ambil hasil evaluasi.
 
-- Dataset training disimpan di `ml_service/data/train/<label>/`.
-- Setiap label songket disimpan dalam folder terpisah.
-- Label yang digunakan dalam proyek ini:
-  - `Limar`
-  - `Rakam`
-  - `Polos`
-  - `Lepus`
-  - `Tabur`
-  - `Seler`
-- Setiap label harus berisi beberapa gambar representatif agar model dapat belajar pola motif songket.
-- Gambar sebaiknya di-crop dan difokuskan pada kain songket untuk mengurangi noise latar.
+## 13. Alur Sistem
 
-## Catatan Penting
+### Alur prediksi
 
-- Pastikan `ml_service` berjalan sebelum backend atau frontend mengirim permintaan inferensi.
-- Backend harus terhubung ke alamat ML service di `.env`.
-- `ml_service` memakai FastAPI dan TensorFlow, sehingga model dan data harus bisa diakses dari folder `ml_service`.
-- Jika dataset ditambah atau label baru ditambahkan, jalankan ulang training agar model mengenali kelas baru.
+1. Pengguna mengunggah gambar lewat UI.
+2. Frontend mengirim request ke backend.
+3. Backend meneruskan gambar ke ML service.
+4. ML service melakukan preprocessing dan prediksi.
+5. Hasil dikirim kembali ke backend, lalu ke frontend.
+6. Frontend menampilkan label, confidence, dan heatmap.
 
-## Keterangan Teknis
+### Alur training
 
-### Backend
-- Express.js dengan middleware untuk CORS, upload file, dan Supabase.
-- Menggunakan `axios`, `bcrypt`, `jsonwebtoken`, `multer`, `uuid`.
+1. Admin login dan mengelola dataset.
+2. Admin memicu proses training.
+3. Backend memanggil endpoint training di ML service.
+4. ML service melatih model menggunakan dataset di `ml_service/data/train`.
+5. Model, metrik, dan histori disimpan.
+6. Admin dapat melihat evaluasi dan status training.
 
-### Frontend
-- Dibangun dengan React + Vite + Tailwind.
-- Menggunakan `axios`, `react-router-dom`, `chart.js`, `react-chartjs-2`.
+## 14. Catatan Deployment
 
-### ML Service
-- FastAPI dengan endpoint training, prediksi, evaluasi, dan heatmap.
-- Model TensorFlow disimpan di `ml_service/models/model.h5`.
-- Hasil evaluasi disimpan di `ml_service/metrics.json` dan `ml_service/training_history.json`.
+- Jangan commit file `.env`, model terlatih, heatmap, atau data sensitif ke Git.
+- Jika menggunakan Docker, pastikan `model.h5` dan `labels.json` berada pada volume persistent.
+- Untuk deployment produksi, gunakan `NODE_ENV=production` dan atur `CORS_ORIGINS` dengan benar.
+- `VITE_*` environment hanya untuk variabel frontend yang aman.
 
-## Perubahan dan Verifikasi Terakhir
-- `frontend/src/services/api.js`: menetapkan `baseURL` deterministik, menghapus runtime probe debug, menjaga interceptor request/response.
-- `backend/src/routes/auth.js`: menghapus log sensitif dan membatasi debug hanya ke lingkungan non-production.
-- `backend/src/routes/dataset.js`: menambahkan validasi input `label`/`name`, validasi MIME image, penanganan error Supabase lebih baik, dan logging debug non-production.
-- `backend/src/services/supabaseClient.js`: hanya menampilkan peringatan koneksi Supabase pada dev, tidak lagi mengekspos kunci di output.
-- `backend/src/routes/prediction.js`: logging prediksi diturunkan ke mode development saja.
-- `backend/src/index.js`: request logging global hanya di non-production.
-- `sql/migration_add_dataset_metadata_columns.sql`: penambahan kolom metadata `datasets` untuk menyesuaikan upload dataset baru.
+## 15. Kontribusi dan Perbaikan
 
-### Verifikasi
-- Frontend build berhasil dijalankan dengan `cd frontend && npm run build`.
-- Backend source berhasil diperiksa dengan `node -c` pada file-file yang diubah.
+Perbaikan yang sudah dilakukan dalam proyek ini:
 
-## Login Demo Admin
+- Segmentasi fungsi backend dan validasi input.
+- Pengurangan logging sensitif dalam produksi.
+- Penyempurnaan routing API dan manajemen error.
+- Integrasi Supabase untuk keamanan data admin.
+- Penggunaan arsitektur layanan terpisah untuk ML.
+
+## 16. Referensi Skripsi
+
+Dokumentasi ini dapat digunakan sebagai lampiran atau bahan penulisan Bab 3 untuk menjelaskan:
+
+- arsitektur sistem,
+- alur kerja fitur,
+- penerapan metode prototype,
+- desain dataset,
+- desain model ML,
+- proses evaluasi, dan
+- hasil implementasi prototipe.
+
+## 17. Kontak Demo Admin
 
 - Email: `admin@example.com`
 - Password: `admin123`
 
-## Catatan Akhir
-
-Dokumentasi ini adalah referensi utama proyek `Songket Klasifikasi Sumatera Selatan`.
+> README ini disusun untuk memudahkan pemahaman proyek, presentasi skripsi, dan dokumentasi teknis bagi pengembang yang ingin menjalankan atau memperluas sistem.

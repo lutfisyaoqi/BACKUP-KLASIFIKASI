@@ -24,9 +24,8 @@ export default function ProtectedRoute({ children }) {
           return active && setStatus({ checking: false, authenticated: true });
         }
       } catch (error) {
-        // If token invalid/expired, capture message and clear token
-        const msg = error.response?.data?.message || 'Sesi login telah berakhir. Silakan login kembali.';
-        setRedirectMessage(msg);
+        // If token invalid/expired, clear token without forcing a misleading session-ended message.
+        setRedirectMessage(null);
         localStorage.removeItem('admin_token');
         setAuthToken(null);
       }

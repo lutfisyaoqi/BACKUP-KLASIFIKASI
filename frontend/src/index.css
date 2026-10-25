@@ -6,7 +6,7 @@
 
 :root {
   color-scheme: light;
-  /* Songket Palembang Colors */
+  /* Songket Palembang Colors - Light Mode */
   --color-songket-gold: #B88A2A;
   --color-songket-dark-gold: #9A7322;
   --color-songket-cream: #F8F3E8;
@@ -47,9 +47,63 @@
   --radius-default: 1.5rem;
 }
 
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+  }
+}
+
+.dark {
+  color-scheme: dark;
+  /* Songket Palembang Colors - Dark Mode */
+  --color-songket-gold: #D4AF37;
+  --color-songket-dark-gold: #AA8C2C;
+  --color-songket-cream: #2D2416;
+  --color-songket-ivory: #1F1A14;
+  --color-songket-maroon: #8B6F47;
+  --color-songket-emerald: #3A7D5A;
+  --color-songket-text-primary: #F5F1E8;
+  --color-songket-text-secondary: #D1C9BC;
+  --color-songket-border: #4A3F2D;
+  --color-songket-hover: #E6C56B;
+  --color-songket-success: #4FB584;
+  --color-songket-warning: #D4AF37;
+  --color-songket-error: #E57373;
+  
+  /* Legacy colors - Dark Mode */
+  --color-bg: #1A1410;
+  --color-bg-soft: #2D2416;
+  --color-surface: #242018;
+  --color-surface-strong: #1F1A14;
+  --color-border: #4A3F2D;
+  --color-border-strong: #D4AF37;
+  --color-text: #F5F1E8;
+  --color-muted: #D1C9BC;
+  --color-primary: #D4AF37;
+  --color-primary-soft: #E6C56B;
+  --color-secondary: #8B6F47;
+  --color-accent: #8B6F47;
+  --color-header-start: #1A1410;
+  --color-header-mid: #D4AF37;
+  --color-header-end: #2D2416;
+  --color-surface-alt: rgba(212, 175, 55, 0.08);
+  --color-panel-border: rgba(74, 63, 45, 0.6);
+  --color-text-soft: #D4AF37;
+  --color-text-muted: #D1C9BC;
+  --bg-header: linear-gradient(135deg, var(--color-header-start), var(--color-header-mid) 45%, var(--color-header-end));
+  --shadow-soft: 0 10px 30px rgba(0, 0, 0, 0.3);
+  --shadow-elegant: 0 18px 40px rgba(0, 0, 0, 0.5);
+  --radius-default: 1.5rem;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 @layer base {
   h1, h2, h3, h4, h5, h6 {
-    @apply font-heading font-semibold text-songket-text-primary;
+    @apply font-heading font-semibold text-songket-text-primary dark:text-songket-text-primary;
   }
   
   h1 {
@@ -65,11 +119,11 @@
   }
   
   p, span, li {
-    @apply font-body text-songket-text-secondary;
+    @apply font-body text-songket-text-secondary dark:text-songket-text-secondary;
   }
   
   a {
-    @apply text-songket-gold hover:text-songket-hover transition-colors;
+    @apply text-songket-gold hover:text-songket-hover dark:text-songket-gold dark:hover:text-songket-hover transition-colors;
   }
   
   button:not(.no-custom-button) {
@@ -79,19 +133,19 @@
 
 @layer components {
   .card-shell {
-    @apply rounded-2xl border border-songket-border bg-gradient-to-br from-songket-ivory to-songket-cream;
+    @apply rounded-2xl border border-songket-border bg-gradient-to-br from-songket-ivory to-songket-cream dark:border-songket-border dark:from-slate-800 dark:to-slate-700;
   }
   
   .btn-primary {
-    @apply bg-gradient-to-r from-songket-gold to-songket-hover text-songket-text-primary font-semibold px-6 py-3 rounded-xl hover:shadow-elegant transition-all duration-200 active:scale-95;
+    @apply bg-gradient-to-r from-songket-gold to-songket-hover text-songket-text-primary font-semibold px-6 py-3 rounded-xl hover:shadow-elegant transition-all duration-200 active:scale-95 dark:from-songket-gold dark:to-songket-hover dark:text-songket-text-primary dark:hover:shadow-elegant;
   }
   
   .btn-secondary {
-    @apply bg-songket-cream border border-songket-border text-songket-text-primary font-medium px-6 py-3 rounded-xl hover:bg-songket-hover hover:border-songket-gold transition-all duration-200;
+    @apply bg-songket-cream border border-songket-border text-songket-text-primary font-medium px-6 py-3 rounded-xl hover:bg-songket-hover hover:border-songket-gold transition-all duration-200 dark:bg-slate-800 dark:border-slate-600 dark:text-songket-text-primary dark:hover:bg-slate-700 dark:hover:border-songket-gold;
   }
   
   .btn-accent {
-    @apply bg-songket-maroon text-white font-semibold px-6 py-3 rounded-xl hover:shadow-elegant transition-all duration-200 active:scale-95;
+    @apply bg-songket-maroon text-white font-semibold px-6 py-3 rounded-xl hover:shadow-elegant transition-all duration-200 active:scale-95 dark:bg-songket-maroon dark:text-white dark:hover:shadow-elegant;
   }
   
   .section-divider {
@@ -99,7 +153,7 @@
   }
   
   .progress-bar {
-    @apply h-2 w-full bg-songket-cream rounded-full overflow-hidden;
+    @apply h-2 w-full bg-songket-cream rounded-full overflow-hidden dark:bg-slate-700;
   }
   
   .progress-fill {

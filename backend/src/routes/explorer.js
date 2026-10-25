@@ -71,7 +71,8 @@ function isInvalidExplorerRecord(item = {}) {
 
 function isVisibleExplorerRecord(item = {}) {
   if (!item) return false;
-  if (isInvalidExplorerRecord(item)) return false;
+  const hasDatasetGallery = Array.isArray(item.dataset_gallery) && item.dataset_gallery.length > 0;
+  if (isInvalidExplorerRecord(item) && !hasDatasetGallery) return false;
   return Boolean(item.published);
 }
 
@@ -95,22 +96,121 @@ function validateExplorerPayload(payload = {}) {
   return { valid: errors.length === 0, errors };
 }
 
+function normalizeMotifKey(value) {
+  return getExplorerText(value).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+function getMotifCandidates(value) {
+  const normalized = normalizeMotifKey(value);
+  const withoutPrefix = normalized.replace(/^songket\s+/, '');
+  return Array.from(new Set([
+    normalized,
+    withoutPrefix,
+    `songket ${withoutPrefix}`,
+    withoutPrefix.replace(/\s+/g, '-'),
+    `songket-${withoutPrefix.replace(/\s+/g, '-')}`,
+  ].filter(Boolean)));
+}
+
+async function fetchDatasetGallery(motifName) {
+  const candidates = getMotifCandidates(motifName);
+  const records = [];
+
+  for (const candidate of candidates) {
+    for (const field of ['label', 'name']) {
+      try {
+        const { data, error } = await supabase
+          .from('datasets')
+          .select('image_url,label,name,created_at')
+          .ilike(field, candidate)
+          .order('created_at', { ascending: false })
+          .limit(20);
+
+        if (!error && Array.isArray(data)) {
+          records.push(...data);
+        }
+      } catch (error) {
+        console.warn('[Explorer] Dataset gallery lookup skipped:', error.message || error);
+      }
+
+      if (records.length >= 20) break;
+    }
+    if (records.length >= 20) break;
+  }
+
+  const seenUrls = new Set();
+  return records
+    .filter((item) => {
+      const url = getExplorerText(item?.image_url);
+      if (!url || seenUrls.has(url)) return false;
+      seenUrls.add(url);
+      return true;
+    })
+    .slice(0, 20)
+    .map((item) => item.image_url);
+}
+
+async function attachDatasetGalleries(items = []) {
+  return Promise.all(items.map(async (item) => ({
+    ...item,
+    dataset_gallery: await fetchDatasetGallery(item.name || item.label),
+  })));
+}
+
+function datasetMotifKey(value) {
+  return normalizeMotifKey(value).replace(/^songket\s+/, '');
+}
+
+function findExplorerMetadata(records, datasetItem) {
+  const candidates = [datasetItem.name, datasetItem.label]
+    .filter(Boolean)
+    .map(datasetMotifKey);
+  return records.find((item) => [item.name, item.slug, item.label].some((value) => candidates.includes(datasetMotifKey(value)))) || null;
+}
+
+async function buildDatasetExplorerItems() {
+  const [{ data: datasets, error: datasetError }, { data: explorerRecords, error: explorerError }] = await Promise.all([
+    supabase.from('datasets').select('image_url,label,name,category,created_at').order('created_at', { ascending: false }),
+    supabase.from('explorer_songkets').select('*'),
+  ]);
+
+  if (datasetError) throw datasetError;
+  if (explorerError) console.warn('[Explorer] Metadata lookup skipped:', explorerError.message || explorerError);
+
+  const groups = new Map();
+  for (const dataset of datasets || []) {
+    if (!getExplorerText(dataset?.image_url)) continue;
+    const key = datasetMotifKey(dataset.name || dataset.label);
+    if (!key) continue;
+    const group = groups.get(key) || {
+      dataset,
+      images: [],
+    };
+    if (!group.images.includes(dataset.image_url) && group.images.length < 20) group.images.push(dataset.image_url);
+    groups.set(key, group);
+  }
+
+  return Array.from(groups.values()).map(({ dataset, images }) => {
+    const metadata = findExplorerMetadata(explorerRecords || [], dataset);
+    return {
+      ...(metadata || {}),
+      name: dataset.name || dataset.label,
+      label: dataset.name || dataset.label,
+      slug: metadata?.slug || slugify(dataset.name || dataset.label),
+      category: metadata?.category || dataset.category || null,
+      thumbnail: images[0],
+      image_url: images[0],
+      published: true,
+      dataset_gallery: images,
+    };
+  });
+}
+
 // Public: list published explorer songkets
 router.get('/', async (req, res) => {
   try {
-    const { data, error } = await supabase
-      .from('explorer_songkets')
-      .select('*')
-      .eq('published', true)
-      .order('name', { ascending: true });
-
-    if (error) {
-      console.error('[Explorer] Supabase error:', error);
-      return res.status(500).json({ message: 'Gagal mengambil data explorer' });
-    }
-
-    const visibleItems = (data || []).filter((item) => isVisibleExplorerRecord(item));
-    res.json(visibleItems);
+    const items = await buildDatasetExplorerItems();
+    res.json(items);
   } catch (err) {
     console.error('[Explorer] Route error:', err);
     res.status(500).json({ message: 'Internal server error' });
@@ -120,13 +220,7 @@ router.get('/', async (req, res) => {
 // Admin: list all (including unpublished)
 router.get('/admin', adminAuth, async (req, res) => {
   try {
-    const { data, error } = await supabase.from('explorer_songkets').select('*').order('created_at', { ascending: false });
-    if (error) {
-      console.error('[Explorer Admin] Supabase error:', error);
-      return res.status(500).json({ message: 'Gagal mengambil data explorer admin' });
-    }
-    const visibleItems = (data || []).filter((item) => !isInvalidExplorerRecord(item));
-    res.json(visibleItems);
+    res.json(await buildDatasetExplorerItems());
   } catch (err) {
     console.error('[Explorer Admin] Route error:', err);
     res.status(500).json({ message: 'Internal server error' });
@@ -150,14 +244,11 @@ router.get('/:id/gallery', async (req, res) => {
 router.get('/:id', async (req, res) => {
   try {
     const id = req.params.id;
-    const result = await fetchSongketByIdentifier(id);
-    const { data, error } = result;
-    if (error) {
-      console.error('[Explorer] Supabase error:', error);
-      return res.status(500).json({ message: 'Gagal mengambil data explorer' });
-    }
-    if (!data) return res.status(404).json({ message: 'Item tidak ditemukan' });
-    res.json(data);
+    const items = await buildDatasetExplorerItems();
+    const normalizedId = normalizeMotifKey(id).replace(/^songket\s+/, '').replace(/\s+/g, '-');
+    const item = items.find((candidate) => candidate.id === id || candidate.slug === id || normalizeMotifKey(candidate.name).replace(/^songket\s+/, '').replace(/\s+/g, '-') === normalizedId);
+    if (!item) return res.status(404).json({ message: 'Item tidak ditemukan' });
+    res.json(item);
   } catch (err) {
     console.error('[Explorer] Route error:', err);
     res.status(500).json({ message: 'Internal server error' });

@@ -73,6 +73,13 @@ const normalizePredictionPayload = (data) => {
     top_predictions,
     low_confidence: data.low_confidence ?? payload.low_confidence ?? null,
     warning_message: data.warning_message ?? payload.warning_message ?? null,
+    is_songket: data.is_songket ?? payload.is_songket ?? null,
+    status: data.status ?? payload.status ?? null,
+    motif_registered: data.motif_registered ?? payload.motif_registered ?? null,
+    validation_status: data.validation_status ?? payload.validation_status ?? null,
+    validation_message: data.validation_message ?? payload.validation_message ?? null,
+    validation_subtext: data.validation_subtext ?? payload.validation_subtext ?? null,
+    motif: data.motif ?? payload.motif ?? null,
     model_version: data.model_version ?? payload.model_version ?? data.modelVersion ?? payload.modelVersion ?? null,
     created_at: data.created_at ?? payload.created_at ?? null,
     image_url: data.image_url ?? data.image ?? data.image_path ?? payload.image_url ?? payload.image ?? payload.image_path ?? null,
@@ -98,19 +105,17 @@ api.interceptors.response.use(
     return response;
   },
   (error) => {
-    // Centralized error messaging
-    // Centralized error messaging
     if (error.response) {
       const status = error.response.status;
       const msg = error.response.data?.message || error.response.statusText || 'Server Error';
-      // If unauthorized, clear token and force login with message
-      if (status === 401) {
+      const requestUrl = error.config?.url || '';
+
+      if (status === 401 && !requestUrl.includes('/auth/login')) {
         try {
           localStorage.removeItem('admin_token');
-          localStorage.setItem('admin_session_message', 'Sesi login telah berakhir. Silakan login kembali.');
           // clear axios default header
           try { delete api.defaults.headers.common['Authorization']; } catch (e) {}
-          // redirect to login
+          // redirect to login without showing a misleading expired-session message
           if (typeof window !== 'undefined') {
             window.location.href = '/admin/login';
           }

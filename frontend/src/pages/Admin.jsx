@@ -6,6 +6,8 @@ import TrainingPanel from '../components/TrainingPanel';
 import HistoryTable from '../components/HistoryTable';
 import AnalyticsDashboard from '../components/AnalyticsDashboard';
 import AdminSidebar from '../components/AdminSidebar';
+import ChangePasswordForm from '../components/ChangePasswordForm';
+import ManageExplorer from '../components/ManageExplorer';
 import { Menu } from 'lucide-react';
 
 export default function Admin() {
@@ -65,8 +67,10 @@ export default function Admin() {
   const tabs = [
     { id: 'analytics', name: 'AI Model Analytics' },
     { id: 'dataset', name: 'Dataset' },
+    { id: 'explorer', name: 'Jelajahi Songket' },
     { id: 'training', name: 'Training' },
-    { id: 'history', name: 'History' }
+    { id: 'history', name: 'History' },
+    { id: 'settings', name: 'Account Settings' }
   ];
 
   const renderTabContent = () => {
@@ -80,6 +84,8 @@ export default function Admin() {
         );
       case 'dataset':
         return <DatasetManager />;
+      case 'explorer':
+        return <ManageExplorer />;
       case 'training':
         return <TrainingPanel onTrainingSuccess={() => setAnalyticsRefreshTrigger(Date.now())} />;
       case 'history':
@@ -91,6 +97,8 @@ export default function Admin() {
             onClearHistory={handleClearHistory}
           />
         );
+      case 'settings':
+        return <ChangePasswordForm onLogout={handleLogout} />;
       default:
         return <DatasetManager />;
     }
@@ -119,30 +127,30 @@ export default function Admin() {
             <AdminSidebar activeTab={activeTab} onSelectTab={setActiveTab} onLogout={handleLogout} />
           </div>
 
-          <div className="min-w-0 space-y-4 sm:space-y-6">
-            <section className="rounded-[1.25rem] border border-songket-border bg-white p-4 shadow-soft sm:rounded-[1.75rem] sm:p-6">
-              <div className="space-y-3 sm:space-y-4">
+          <div className="min-w-0 space-y-6 sm:space-y-8">
+            <section className="rounded-[1.25rem] border border-songket-border bg-white p-5 shadow-soft sm:rounded-[1.75rem] sm:p-7">
+              <div className="space-y-4 sm:space-y-5">
                 <p className="text-[0.68rem] font-semibold uppercase tracking-[0.24em] text-songket-text-secondary sm:text-xs sm:tracking-[0.32em]">Admin Panel</p>
                 <h1 className="text-2xl font-semibold text-songket-text-primary sm:text-4xl">Panel Admin</h1>
                 <p className="max-w-2xl text-sm leading-6 text-songket-text-secondary sm:leading-7">
-                  Kelola dataset, model, dan riwayat klasifikasi saja. Fitur Explorer dikelola manual dan tidak ditampilkan di antarmuka admin saat ini.
+                  Kelola dataset, model, dan riwayat klasifikasi saja. Fitur Jelajahi Songket dikelola manual dan tidak ditampilkan di antarmuka admin saat ini.
                 </p>
               </div>
             </section>
 
-            <div className="min-w-0 rounded-[1.25rem] border border-songket-border bg-white p-3 shadow-soft sm:rounded-[1.75rem] sm:p-5">
-              <div className="mb-4 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+            <div className="min-w-0 rounded-[1.25rem] border border-songket-border bg-white p-4 shadow-soft sm:rounded-[1.75rem] sm:p-6">
+              <div className="mb-6 flex flex-col gap-5 xl:flex-row xl:items-center xl:justify-between">
                 <div className="min-w-0">
                   <p className="text-[0.68rem] font-semibold uppercase tracking-[0.24em] text-songket-text-secondary sm:text-xs sm:tracking-[0.32em]">Tab Konten</p>
-                  <h2 className="mt-1 text-xl font-semibold text-songket-text-primary sm:mt-2 sm:text-2xl">Pilih karya yang ingin dikelola</h2>
+                  <h2 className="mt-2 text-xl font-semibold text-songket-text-primary sm:text-2xl">Pilih karya yang ingin dikelola</h2>
                 </div>
-                <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
+                <div className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-2 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
                   {tabs.map((tab) => (
                     <button
                       key={tab.id}
                       type="button"
                       onClick={() => setActiveTab(tab.id)}
-                      className={`shrink-0 rounded-2xl px-4 py-3 text-sm font-semibold transition ${activeTab === tab.id ? 'bg-songket-gold text-white shadow-soft' : 'bg-songket-cream text-songket-text-secondary hover:bg-songket-hover/10'}`}
+                      className={`min-h-11 shrink-0 rounded-2xl px-4 py-3 text-sm font-semibold transition ${activeTab === tab.id ? 'bg-songket-gold text-white shadow-soft' : 'bg-songket-cream text-songket-text-secondary hover:bg-songket-hover/10'}`}
                     >
                       {tab.name}
                     </button>
